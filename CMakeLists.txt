@@ -50,6 +50,7 @@ add_executable(${PROJECT_NAME}
     src/utils/fbohandler.h src/utils/fbohandler.cpp
     src/utils/shapes/Quad.h src/utils/shapes/Quad.cpp
     src/utils/portal.h src/utils/portal.cpp
+    src/mipmage_scene.h src/mipmage_scene.cpp
 )
 
 # GLM: this creates its library and allows you to `#include "glm/..."`
