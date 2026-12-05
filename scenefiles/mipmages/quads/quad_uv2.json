@@ -1,0 +1,126 @@
+{
+  "name": "root",
+  "globalData": {
+    "ambientCoeff": 0.5,
+    "diffuseCoeff": 0.5,
+    "specularCoeff": 0.5,
+    "transparentCoeff": 0
+  },
+  "cameraData": {
+    "position": [0.0, 0.0, 6.0],
+    "up": [0.0, 1.0, 0.0],
+    "focus": [0, 0, 0],
+    "heightAngle": 40.0
+  },
+  "groups": [
+    {
+      "lights": [
+        {
+          "type": "directional",
+          "color": [1.0, 1.0, 1.0],
+          "direction": [-3.0, -2.0, -1.0]
+        }
+      ]
+    },
+    {
+      "groups": [
+        {
+          "translate": [-1.2, 1, 0.0],
+          "rotate": [0.0, 1.0, 0.0, 45.0],
+          "primitives": [
+            {
+              "type": "quad",
+              "ambient": [0.3, 0.0, 0.0],
+              "specular": [0.0, 0.0, 0.0],
+              "reflective": [0.0, 0.0, 0.0],
+              "blend": 1.0,
+              "textureFile": "textures/andyVanDam.jpg",
+              "textureU": 1.0,
+              "textureV": 1.0
+            }
+          ]
+        },
+        {
+          "translate": [0.0, 1, 0.0],
+          "rotate": [0.0, 1.0, 0.0, 0.0],
+          "primitives": [
+            {
+              "type": "quad",
+              "ambient": [0.3, 0.0, 0.0],
+              "specular": [0.0, 0.0, 0.0],
+              "reflective": [0.0, 0.0, 0.0],
+              "blend": 1.0,
+              "textureFile": "textures/andyVanDam.jpg",
+              "textureU": 1.0,
+              "textureV": 1.0
+            }
+          ]
+        },
+        {
+          "translate": [1.2, 1, 0.0],
+          "primitives": [
+            {
+              "type": "quad",
+              "ambient": [0.3, 0.0, 0.0],
+              "specular": [0.0, 0.0, 0.0],
+              "reflective": [0.0, 0.0, 0.0],
+              "blend": 1.0,
+              "textureFile": "textures/andyVanDam.jpg",
+              "textureU": 2.0,
+              "textureV": 2.0
+            }
+          ]
+        },
+        {
+          "translate": [-1.2, -0.6, 0.0],
+          "rotate": [0.0, 1.0, 0.0, 45.0],
+          "scale": [1.0, 1.46, 1.0],
+          "primitives": [
+            {
+              "type": "quad",
+              "ambient": [0.3, 0.0, 0.0],
+              "specular": [0.0, 0.0, 0.0],
+              "reflective": [0.0, 0.0, 0.0],
+              "blend": 1.0,
+              "textureFile": "textures/andyVanDam.jpg",
+              "textureU": 1.0,
+              "textureV": 1.0
+            }
+          ]
+        },
+        {
+          "translate": [0.0, -0.6, 0.0],
+          "scale": [1.0, 1.46, 1.0],
+          "primitives": [
+            {
+              "type": "quad",
+              "ambient": [0.3, 0.0, 0.0],
+              "specular": [0.0, 0.0, 0.0],
+              "reflective": [0.0, 0.0, 0.0],
+              "blend": 1.0,
+              "textureFile": "textures/andyVanDam.jpg",
+              "textureU": 1.0,
+              "textureV": 1.0
+            }
+          ]
+        },
+        {
+          "translate": [1.2, -0.6, 0.0],
+          "scale": [1.0, 1.46, 1.0],
+          "primitives": [
+            {
+              "type": "quad",
+              "ambient": [0.3, 0.0, 0.0],
+              "specular": [0.0, 0.0, 0.0],
+              "reflective": [0.0, 0.0, 0.0],
+              "blend": 1.0,
+              "textureFile": "textures/andyVanDam.jpg",
+              "textureU": 2.0,
+              "textureV": 2.0
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

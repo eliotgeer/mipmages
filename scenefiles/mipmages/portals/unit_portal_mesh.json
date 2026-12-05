@@ -1,0 +1,184 @@
+{
+  "name": "root",
+  "globalData": {
+    "ambientCoeff": 0.5,
+    "diffuseCoeff": 0.5,
+    "specularCoeff": 0.5,
+    "transparentCoeff": 0
+  },
+  "cameraData": {
+    "position": [0.0, 0.0, 3.0],
+    "up": [0.0, 1.0, 0.0],
+    "focus": [0, 0, 0],
+    "heightAngle": 40.0
+  },
+  "groups": [
+    {
+      "lights": [
+        {
+          "type": "directional",
+          "color": [0.8, 0.8, 0.8],
+          "direction": [0.0, -1.0, 1.0]
+        }
+      ]
+    },
+    {
+      "lights": [
+        {
+          "type": "directional",
+          "color": [0.4, 0.4, 0.4],
+          "direction": [-1.0, -1.0, 0.0]
+        }
+      ]
+    },
+    {
+      "lights": [
+        {
+          "type": "directional",
+          "color": [0.3, 0.3, 0.3],
+          "direction": [1.0, 1.0, -1.0]
+        }
+      ]
+    },
+    {
+      "translate": [0.0, 4.5, 0.0],
+      "lights": [
+        {
+          "type": "point",
+          "color": [0.6, 0.6, 0.6],
+          "attenuationCoeff": [1.0, 0.05, 0.01]
+        }
+      ]
+    },
+    {
+      "groups": [
+        {
+          "translate": [0.0, 4.5, 0.0],
+          "scale": [10, 10, 10],
+          "primitives": [
+            {
+              "type": "cube",
+              "ambient": [0.5, 0.5, 0.5],
+              "specular": [0.0, 0.0, 0.0],
+              "reflective": [0.0, 0.0, 0.0],
+              "blend": 1.0,
+              "textureFile": "textures/portal_wall.png",
+              "textureU": 10.0,
+              "textureV": 10.0,
+              "doubleSided": true
+            }
+          ]
+        },
+        {
+          "translate": [-1.2, 0, 0.0],
+          "primitives": [
+            {
+              "type": "quad",
+              "diffuse": [1.0, 0.0, 0.0],
+              "specular": [1.0, 1.0, 1.0],
+              "shininess": 25.0,
+              "portal": {"id": 0, "linkedTo": 1},
+              "blend": 0.8
+            }
+          ]
+        },
+        {
+          "translate": [-1.2, 0, 4.0],
+          "rotate": [0, 1, 0, 90],
+          "primitives": [
+            {
+              "type": "mesh",
+              "meshFile": "meshes/Wheatley.obj",
+              "ambient": [0.5, 0.5, 0.5],
+              "specular": [0.0, 0.0, 0.0],
+              "reflective": [0.0, 0.0, 0.0],
+              "blend": 1.0,
+              "textureFile": "textures/wheatley.png",
+              "textureU": 1.0,
+              "textureV": 1.0
+            }
+          ]
+        },
+        {
+          "translate": [0, 0, 0],
+          "primitives": [
+            {
+              "type": "mesh",
+              "meshFile": "meshes/Radio.obj",
+              "ambient": [0.5, 0.5, 0.5],
+              "specular": [0.0, 0.0, 0.0],
+              "reflective": [0.0, 0.0, 0.0],
+              "blend": 1.0,
+              "textureFile": "textures/Radio1.png",
+              "textureU": 1.0,
+              "textureV": 1.0
+            }
+          ]
+        },
+        {
+          "translate": [-2, 2.5, -4.0],
+          "rotate": [0, 1, 0, 45],
+          "scale": [3, 3, 3],
+          "primitives": [
+            {
+              "type": "mesh",
+              "meshFile": "meshes/GLaDOS.obj",
+              "ambient": [0.5, 0.5, 0.5],
+              "specular": [0.0, 0.0, 0.0],
+              "reflective": [0.0, 0.0, 0.0],
+              "blend": 1.0,
+              "textureFile": "textures/glados_head.png",
+              "textureU": 1.0,
+              "textureV": 1.0
+            }
+          ]
+        },
+        {
+          "translate": [1.2, 0, 0.0],
+          "primitives": [
+            {
+              "type": "quad",
+              "diffuse": [1.0, 0.0, 0.0],
+              "specular": [1.0, 1.0, 1.0],
+              "shininess": 25.0,
+              "portal": {"id": 1, "linkedTo": 0},
+              "blend": 0.8
+            }
+          ]
+        },
+        {
+          "translate": [1.2, 0, 3.8],
+          "primitives": [
+            {
+              "type": "mesh",
+              "meshFile": "meshes/Companion.obj",
+              "ambient": [0.5, 0.5, 0.5],
+              "specular": [0.0, 0.0, 0.0],
+              "reflective": [0.0, 0.0, 0.0],
+              "blend": 1.0,
+              "textureFile": "textures/companion.png",
+              "textureU": 1.0,
+              "textureV": 1.0
+            }
+          ]
+        },
+        {
+          "translate": [1.3, 0, -1.0],
+          "primitives": [
+            {
+              "type": "mesh",
+              "meshFile": "meshes/Companion.obj",
+              "ambient": [0.5, 0.5, 0.5],
+              "specular": [0.0, 0.0, 0.0],
+              "reflective": [0.0, 0.0, 0.0],
+              "blend": 1.0,
+              "textureFile": "textures/companion.png",
+              "textureU": 1.0,
+              "textureV": 1.0
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
