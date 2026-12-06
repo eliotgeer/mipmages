@@ -51,6 +51,13 @@ add_executable(${PROJECT_NAME}
     src/utils/shapes/Quad.h src/utils/shapes/Quad.cpp
     src/utils/portal.h src/utils/portal.cpp
     src/mipmage_scene.h src/mipmage_scene.cpp
+    src/skeleton.cpp
+    src/skeleton.h
+    src/linearskinning.cpp
+    src/linearskinning.h
+    src/animation.cpp
+    src/animation.h
+
 )
 
 # GLM: this creates its library and allows you to `#include "glm/..."`

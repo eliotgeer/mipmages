@@ -5,6 +5,8 @@
 #include <QKeyEvent>
 #include <iostream>
 #include <algorithm>
+#include <cmath>
+#include <cstddef>
 #include "settings.h"
 #include "utils/portal.h"
 
@@ -59,6 +61,11 @@ void Realtime::finish() {
     glDeleteProgram(m_shader);
     glDeleteProgram(m_portalShader);
 
+    // the skinned character's mesh and its texture
+    glDeleteBuffers(1, &m_skin_vbo);
+    glDeleteVertexArrays(1, &m_skin_vao);
+    glDeleteTextures(1, &m_skin_texture);
+
     this->doneCurrent();
 }
 
@@ -97,6 +104,9 @@ void Realtime::initializeGL() {
 
     // set up vbo cashe
     this->bufHandler.updateVBOCache(renderData.vbo_cashe, 1, 1);
+
+    // reserve GL ids for the skinned character's mesh (empty until a .skin file is loaded)
+    glGenBuffers(1, &m_skin_vbo);    glGenVertexArrays(1, &m_skin_vao);
 }
 
 // called when new scene is loaded in
@@ -153,6 +163,14 @@ void Realtime::paintGL() {
     GLint screenFBO = 0;
     glGetIntegerv(GL_FRAMEBUFFER_BINDING, &screenFBO);
 
+    // the skinned character for this frame: its mesh, its texture and one skin matrix per joint
+    // it is handed to every renderScene call so it gets drawn in every pass
+    SkinnedCharacter character;
+    character.vao = m_skin_vao;
+    character.vertexCount = m_skin_count;
+    character.texture = m_skin_texture;
+    character.skinMatrices = m_skeleton.skinMatrices();
+
     // 1. render what you see through each portal into that portal's FBO.
     for (const RenderShapeData &portal : renderData.portals){
         // get pointer to entrance portal and the one linked to it
@@ -162,7 +180,7 @@ void Realtime::paintGL() {
         // catching an unlinked portal: one level from the player's view, unclipped (acts like a window)
         if (!linked) {
             m_renderer.renderScene(renderData, m_shader, camera.view_matrix, camera.projection_matrix,
-                                   glm::vec4(0.0f), enter.targets[0].m_fbo, screenSize, m_time);
+                                   glm::vec4(0.0f), enter.targets[0].m_fbo, screenSize, m_time, &character);
             continue;
         }
         const ScenePortal &exit = linked->primitive.portal;
@@ -188,7 +206,7 @@ void Realtime::paintGL() {
 
             // render scene
             m_renderer.renderScene(renderData, m_shader, levelViews[i], camera.projection_matrix,
-                                   clipPlane, enter.targets[writeTarget].m_fbo, screenSize, m_time);
+                                   clipPlane, enter.targets[writeTarget].m_fbo, screenSize, m_time, &character);
             // render portals
             m_renderer.renderPortals(renderData, m_portalShader, screenSize,
                                      levelViews[i], camera.projection_matrix,
@@ -198,7 +216,7 @@ void Realtime::paintGL() {
 
     // 2. render the main view to the screen
     m_renderer.renderScene(renderData, m_shader, camera.view_matrix, camera.projection_matrix,
-                           glm::vec4(0), static_cast<GLuint>(screenFBO), screenSize, m_time);
+                           glm::vec4(0), static_cast<GLuint>(screenFBO), screenSize, m_time, &character);
 
     // 3. draw portals on top, each sampling its own FBO (renderScene clears the screen, so this goes last)
     m_renderer.renderPortals(renderData, m_portalShader, screenSize, camera.view_matrix, camera.projection_matrix);
@@ -224,6 +242,15 @@ void Realtime::resizeGL(int w, int h) {
 
 void Realtime::sceneChanged() {
     this->makeCurrent();
+
+    // a .skin file is a character, not a scene, so it goes to my character loader instead of the scene parser
+    std::string chosen = settings.sceneFilePath;
+    if (chosen.size() >= 5 && chosen.substr(chosen.size() - 5) == ".skin") {
+        loadCharacter(chosen);
+        update();
+        this->doneCurrent();
+        return;
+    }
 
     for (RenderShapeData &shape : renderData.shapes){
         glDeleteBuffers(1, &shape.primitive.vbo);
@@ -285,6 +312,120 @@ void Realtime::settingsChanged() {
     this->doneCurrent();
 }
 
+// ================== MIPMAGE: skeleton, skinning and walking
+
+// ------------------- loadCharacter (loads a rigged mesh and its skeleton from a .skin file)
+
+void Realtime::loadCharacter(const std::string &path) {
+    linearskinning mesh;
+    Skeleton skeleton;
+    if (!linearskinning::loadFromFile(path, mesh, skeleton)) return;
+
+    // the skeleton from the file is in its rest pose, so this is the pose the skin is attached in
+    m_skeleton = skeleton;
+    m_skeleton.setBindPose();
+
+    m_skin_count = mesh.vertices.size();
+    uploadSkinData(mesh.vertices);
+
+    // throw away the texture of the character that was loaded before,
+    // then load the new image the same way the scene's textures get loaded
+    glDeleteTextures(1, &m_skin_texture);
+    m_skin_texture = SceneParser::loadTexture(mesh.texture);
+
+    // the same file also holds the animation i made in blender
+    m_animations.clear();
+    Animation::loadFromFile(path, m_animations);
+
+    // start standing at the origin, facing +z, at the start of the animation
+    m_characterPos = glm::vec3(0.0f);
+    m_characterAngle = 0.0f;
+    m_walkFrame = 0.0f;
+    m_walkAmount = 0.0f;
+
+    // my clip is idle, then first step, then second step, so the first step is the middle frame
+    m_loopStart = (static_cast<int>(m_animations[0].frames.size()) - 1) / 2;
+
+    // put the character in its idle pose (frame 0) instead of the t-pose
+    poseCharacter();
+}
+
+// ------------------- poseCharacter (works out the pose for right now and puts the skeleton in it)
+
+void Realtime::poseCharacter() {
+    const Animation &walk = m_animations[0];
+    float last = static_cast<float>(walk.frames.size() - 1);
+
+    // my clip only has frame 0 (idle) -> middle frame (first step) -> last frame (second step)
+    // to keep walking it has to go first step, second step, first step, second step...
+    // so after the middle frame i play forwards to the last frame, then backwards to the middle, and repeat
+    float frame = m_walkFrame;
+    float length = last - m_loopStart; // how many frames one step takes
+    if (frame > m_loopStart) {
+        // how far i am into one trip there and back (0 up to 2 steps)
+        float along = std::fmod(frame - m_loopStart, 2.0f * length);
+        // on the way back, count down instead of up
+        if (along > length) along = 2.0f * length - along;
+        frame = m_loopStart + along;
+    }
+
+    // mix the idle pose (frame 0) with the walking pose: 0 = all idle, 1 = all walking
+    Frame pose = Animation::blend(walk.frames[0], walk.poseAt(frame), m_walkAmount);
+
+    // joint 0 is the root and every other joint hangs off it,
+    // so moving and turning the root moves and turns the whole character
+    glm::quat facing = glm::angleAxis(m_characterAngle, glm::vec3(0.0f, 1.0f, 0.0f));
+    pose[0].offset = m_characterPos + facing * pose[0].offset;
+    pose[0].rotation = facing * pose[0].rotation;
+
+    Animation::apply(m_skeleton, pose);
+}
+
+// -------------------- uploadSkinData (pushes a skinned mesh to GPU and sets its 5 attributes)
+
+void Realtime::uploadSkinData(const std::vector<SkinVertex>& data) {
+    glBindBuffer(GL_ARRAY_BUFFER, m_skin_vbo);
+    glBufferData(GL_ARRAY_BUFFER,
+                 data.size() * sizeof(SkinVertex),
+                 data.data(),
+                 GL_STATIC_DRAW);
+
+    glBindVertexArray(m_skin_vao);
+
+    // attribute 0 = position (3 floats)
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE,
+                          sizeof(SkinVertex),
+                          reinterpret_cast<void*>(offsetof(SkinVertex, position)));
+
+    // attribute 1 = normal (3 floats)
+    glEnableVertexAttribArray(1);
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE,
+                          sizeof(SkinVertex),
+                          reinterpret_cast<void*>(offsetof(SkinVertex, normal)));
+
+    // attribute 2 = uv, where the vertex sits on its texture (2 floats)
+    glEnableVertexAttribArray(2);
+    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE,
+                          sizeof(SkinVertex),
+                          reinterpret_cast<void*>(offsetof(SkinVertex, uv)));
+
+    // attribute 3 = weights (4 floats)
+    glEnableVertexAttribArray(3);
+    glVertexAttribPointer(3, 4, GL_FLOAT, GL_FALSE,
+                          sizeof(SkinVertex),
+                          reinterpret_cast<void*>(offsetof(SkinVertex, weights)));
+
+    // attribute 4 = joint indices (4 whole numbers, so it needs the I version of the call)
+    glEnableVertexAttribArray(4);
+    glVertexAttribIPointer(4, 4, GL_INT,
+                           sizeof(SkinVertex),
+                           reinterpret_cast<void*>(offsetof(SkinVertex, joints)));
+
+    glBindVertexArray(0);
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+}
+
 // ================== Camera Movement!
 
 void Realtime::keyPressEvent(QKeyEvent *event) {
@@ -334,9 +475,42 @@ void Realtime::timerEvent(QTimerEvent *event) {
     // Use deltaTime and m_keyMap here to move around
     KeyHandler::updateCameraPos(this->camera, m_keyMap, deltaTime);
 
+    // WALKING: the arrow keys move the character, and its animation plays while one is held
+    if (!m_animations.empty()) {
+        // add up every direction that has its arrow key held down
+        // up arrow = away from the starting camera (-z), right arrow = +x
+        glm::vec3 direction(0.0f);
+        if (m_keyMap[Qt::Key_Up])    direction.z -= 1.0f;
+        if (m_keyMap[Qt::Key_Down])  direction.z += 1.0f;
+        if (m_keyMap[Qt::Key_Right]) direction.x += 1.0f;
+        if (m_keyMap[Qt::Key_Left])  direction.x -= 1.0f;
+        bool walking = glm::length(direction) > 0.0f;
+
+        if (walking) {
+            direction = glm::normalize(direction);
+
+            // face the way it is going (the model faces +z when the angle is 0)
+            m_characterAngle = std::atan2(direction.x, direction.z);
+
+            // move, and play the animation forward by the same amount of time
+            m_characterPos += direction * m_stepSpeed * m_playSpeed * deltaTime;
+            m_walkFrame += m_animations[0].framesPerSecond * m_playSpeed * deltaTime;
+
+            // fade from idle into walking over 0.2 seconds
+            m_walkAmount = std::min(1.0f, m_walkAmount + deltaTime / 0.2f);
+        } else {
+            // key let go: fade back to idle over 0.2 seconds, the animation stays where it stopped
+            m_walkAmount = std::max(0.0f, m_walkAmount - deltaTime / 0.2f);
+
+            // fully idle again, so the next walk starts from the beginning of the clip
+            if (m_walkAmount <= 0.0f) m_walkFrame = 0.0f;
+        }
+
+        poseCharacter();
+    }
+
     update(); // asks for a PaintGL() call to occur
 }
-
 // DO NOT EDIT
 void Realtime::saveViewportImage(std::string filePath) {
     // Make sure we have the right context and everything has been drawn

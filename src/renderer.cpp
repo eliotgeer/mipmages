@@ -18,7 +18,8 @@ void Renderer::cleanup(){
 
 void Renderer::renderScene(const RenderData& renderData, const GLuint m_shader,
                            const glm::mat4& view, const glm::mat4& proj,
-                           const glm::vec4& clipPlane, GLuint targetFBO, const glm::vec2 screenSize, float time){
+                           const glm::vec4& clipPlane, GLuint targetFBO, const glm::vec2 screenSize, float time,
+                           const SkinnedCharacter* character){
     // draw into the requested target (a portal's FBO, or Qt's default framebuffer)
     glBindFramebuffer(GL_FRAMEBUFFER, targetFBO);
     glViewport(0, 0, screenSize.x, screenSize.y);
@@ -28,6 +29,9 @@ void Renderer::renderScene(const RenderData& renderData, const GLuint m_shader,
 
     // Bind the shader
     glUseProgram(m_shader);
+
+    // the scene shapes have no bones, so skinning is off until the character is drawn
+    glUniform1i(glGetUniformLocation(m_shader, "useSkinning"), 0);
 
     // clip plane: an all-zero plane means "no clipping" (the main pass)
     glUniform4fv(glGetUniformLocation(m_shader, "clipPlane"), 1, &clipPlane[0]);
@@ -114,12 +118,68 @@ void Renderer::renderScene(const RenderData& renderData, const GLuint m_shader,
         glDrawArrays(GL_TRIANGLES, 0, shape.primitive.numVertices);
     }
 
+    // the skinned character goes into every pass, so it also shows up through portals
+    if (character != nullptr) renderCharacter(renderData, m_shader, view, proj, *character);
+
     // unbind shader/vao
     glBindVertexArray(0);
     glUseProgram(0);
 
     // portal.vert doesn't write gl_ClipDistance, so never leave clipping on for later passes
     glDisable(GL_CLIP_DISTANCE0);
+}
+
+// ------------------- renderCharacter (linear blend skinning: draws the mesh that follows the skeleton)
+
+void Renderer::renderCharacter(const RenderData& renderData, const GLuint m_shader,
+                               const glm::mat4& view, const glm::mat4& proj,
+                               const SkinnedCharacter& character){
+    // nothing to draw until a .skin file is loaded
+    if (character.vertexCount == 0) return;
+
+    // one matrix per joint: where the joint is now * undo where it was in the bind pose
+    // (the shader array has room for 50, the wizard has 30)
+    glUniform1i(glGetUniformLocation(m_shader, "useSkinning"), 1);
+    glUniformMatrix4fv(glGetUniformLocation(m_shader, "boneMatrices"),
+                       character.skinMatrices.size(), GL_FALSE, &character.skinMatrices[0][0][0]);
+
+    // the mesh is already placed by its bones, so the ctm does nothing
+    glm::mat4 identity = glm::mat4(1.0f);
+    glUniformMatrix4fv(glGetUniformLocation(m_shader, "ctm"), 1, GL_FALSE, &identity[0][0]);
+    glUniformMatrix4fv(glGetUniformLocation(m_shader, "inverse_ctm"), 1, GL_FALSE, &identity[0][0]);
+    glUniformMatrix4fv(glGetUniformLocation(m_shader, "view"), 1, GL_FALSE, &view[0][0]);
+    glUniformMatrix4fv(glGetUniformLocation(m_shader, "projection"), 1, GL_FALSE, &proj[0][0]);
+
+    // how strong the light terms are, and a little shine
+    glm::vec3 shine = glm::vec3(0.3f, 0.3f, 0.3f);
+    glUniform1f(glGetUniformLocation(m_shader, "ka"), renderData.globalData.ka);
+    glUniform1f(glGetUniformLocation(m_shader, "kd"), renderData.globalData.kd);
+    glUniform1f(glGetUniformLocation(m_shader, "ks"), renderData.globalData.ks);
+    glUniform3fv(glGetUniformLocation(m_shader, "cSpecular"), 1, &shine[0]);
+    glUniform1f(glGetUniformLocation(m_shader, "shininess"), 20.0f);
+
+    // the texture gives all of the color (blend 1), in the ambient light too
+    glUniform1i(glGetUniformLocation(m_shader, "useTexture"), 1);
+    glUniform1i(glGetUniformLocation(m_shader, "textureAmbient"), 1);
+    glUniform1f(glGetUniformLocation(m_shader, "repeatU"), 1.0f);
+    glUniform1f(glGetUniformLocation(m_shader, "repeatV"), 1.0f);
+    glUniform1f(glGetUniformLocation(m_shader, "blend"), 1.0f);
+    glUniform1i(glGetUniformLocation(m_shader, "scrolling"), 0);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, character.texture);
+
+    // sleeves, robes and the lantern are open shapes, so i can see their insides: draw both sides
+    glDisable(GL_CULL_FACE);
+
+    glBindVertexArray(character.vao);
+    glDrawArrays(GL_TRIANGLES, 0, character.vertexCount);
+
+    // back to no texture, no skinning and hidden back faces for whatever gets drawn next
+    glUniform1i(glGetUniformLocation(m_shader, "textureAmbient"), 0);
+    glUniform1i(glGetUniformLocation(m_shader, "useTexture"), 0);
+    glBindTexture(GL_TEXTURE_2D, m_defaultTexture);
+    glEnable(GL_CULL_FACE);
+    glUniform1i(glGetUniformLocation(m_shader, "useSkinning"), 0);
 }
 
 void Renderer::renderPortals(const RenderData& renderData, const GLuint portalShader,

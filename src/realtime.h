@@ -19,6 +19,9 @@
 #include "utils/sceneparser.h"
 #include "bufhandler.h"
 #include "keyhandler.h"
+#include "skeleton.h"
+#include "linearskinning.h"
+#include "animation.h"
 
 class Realtime : public QOpenGLWidget
 {
@@ -75,4 +78,34 @@ private:
 
     // Device Correction Variables
     double m_devicePixelRatio;
+
+    // ================== MIPMAGE: skeleton, skinning and walking
+
+    // SKELETON data
+    Skeleton m_skeleton;
+
+    // LINEAR SKINNING DATA:
+    GLuint m_skin_vbo;    GLuint m_skin_vao;    int m_skin_count = 0;
+    GLuint m_skin_texture = 0;                          // the character's image on the gpu
+
+    void uploadSkinData(const std::vector<SkinVertex>& data);
+
+    // CHARACTER (a rigged mesh loaded from a .skin file)
+    void loadCharacter(const std::string &path);
+
+    // remembers if a key was down last frame, so i can tell a new press from a held key
+    std::unordered_map<Qt::Key, bool> m_keyWasDown;
+    bool keyTapped(Qt::Key key);
+
+    // WALKING (the arrow keys move the character around and play its animation)
+    std::vector<Animation> m_animations;       // the animations that came in the .skin file, i use the first one
+    glm::vec3 m_characterPos = glm::vec3(0.0f);  // where the character stands
+    float m_characterAngle = 0.0f;      // which way it faces, in radians (0 = facing +z)
+    float m_walkFrame = 0.0f;           // how far into the animation i am, counted in frames
+    float m_walkAmount = 0.0f;          // 0 = standing in the idle pose, 1 = fully walking
+    int m_loopStart = 0;                // the frame where the first step is fully out, the walk repeats from here
+    float m_playSpeed = 1.0f;           // 1 = as fast as in blender, 0.5 = half as fast
+    float m_stepSpeed = 2.0f;    // how far it moves per second when the animation plays at blender speed
+
+    void poseCharacter();
 };

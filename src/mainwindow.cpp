@@ -319,7 +319,7 @@ void MainWindow::onUploadFile() {
                                                               .append(QDir::separator())
                                                               .append("realtime")
                                                               .append(QDir::separator())
-                                                              .append("required"), tr("Scene Files (*.json)"));
+                                                              .append("required"), tr("Scene Files (*.json *.skin)"));
     if (configFilePath.isNull()) {
         std::cout << "Failed to load null scenefile." << std::endl;
         return;
