@@ -1,0 +1,94 @@
+{
+  "name": "root",
+  "globalData": {
+    "ambientCoeff": 0.5,
+    "diffuseCoeff": 0.5,
+    "specularCoeff": 0.5,
+    "transparentCoeff": 0
+  },
+  "cameraData": {
+    "position": [0.0, 0.0, 6.0],
+    "up": [0.0, 1.0, 0.0],
+    "focus": [0, 0, 0],
+    "heightAngle": 40.0
+  },
+  "groups": [
+    {
+      "lights": [
+        {
+          "type": "directional",
+          "color": [1.0, 1.0, 1.0],
+          "direction": [-3.0, -2.0, -1.0]
+        }
+      ]
+    },
+    {
+      "groups": [
+        {
+          "translate": [0.0, 4.5, 0.0],
+          "scale": [10, 10, 10],
+          "primitives": [
+            {
+              "type": "cube",
+              "ambient": [0.5, 0.5, 0.5],
+              "specular": [0.0, 0.0, 0.0],
+              "reflective": [0.0, 0.0, 0.0],
+              "blend": 1.0,
+              "textureFile": "textures/portal_wall.png",
+              "textureU": 10.0,
+              "textureV": 10.0,
+              "doubleSided": true
+            }
+          ]
+        },
+        {
+          "translate": [-1.2, 0, 0.0],
+          "primitives": [
+            {
+              "type": "quad",
+              "diffuse": [1.0, 0.0, 0.0],
+              "specular": [1.0, 1.0, 1.0],
+              "shininess": 25.0,
+              "portal": {"id": 0, "linkedTo": 1},
+              "blend": 0.9,
+              "textureFile": "textures/portal/portal_scroll_blue.png",
+              "scrolling": true,
+              "stepU": 0,
+              "stepV": -60,
+              "maskFile": "textures/portal/mask.png"
+            }
+          ]
+        },
+        {
+          "translate": [0, 0, 0.0],
+          "primitives": [
+            {
+              "type": "quad",
+              "diffuse": [1.0, 0.0, 0.0],
+              "specular": [1.0, 1.0, 1.0],
+              "shininess": 25.0
+            }
+          ]
+        },
+        {
+          "translate": [1.2, 0, 0.0],
+          "primitives": [
+            {
+              "type": "quad",
+              "diffuse": [1.0, 0.0, 0.0],
+              "specular": [1.0, 1.0, 1.0],
+              "shininess": 25.0,
+              "portal": {"id": 1, "linkedTo": 0},
+              "blend": 0.9,
+              "textureFile": "textures/portal/portal_scroll_orange.png",
+              "scrolling": true,
+              "stepU": 0,
+              "stepV": 60,
+              "maskFile": "textures/portal/mask.png"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

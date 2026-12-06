@@ -14,7 +14,7 @@ public:
                      const glm::mat4& view, const glm::mat4& proj,
                      const glm::vec4& clipPlane, GLuint targetFBO, const glm::vec2 screenSize, float time);
     void renderPortals(const RenderData& renderData, const GLuint portalShader, const glm::vec2 screenSize,
-                       const glm::mat4& view, const glm::mat4& proj,
+                       const glm::mat4& view, const glm::mat4& proj, float time,
                        const glm::vec4& clipPlane = glm::vec4(0.0f),
                        const ScenePortal* recursing = nullptr, int sampleTarget = 0);
     void cleanup();

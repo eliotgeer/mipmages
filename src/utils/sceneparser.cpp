@@ -76,6 +76,12 @@ void SceneParser::parse_dfs(SceneNode &graph, RenderData &renderData, glm::mat4 
             }
         }
 
+        // read image file for portal mask
+        const std::string &maskFile = shape.primitive.portal.maskFile;
+        if (!maskFile.empty() && texture_cache.find(maskFile) == texture_cache.end()){
+            texture_cache[maskFile] = SceneParser::loadTexture(maskFile);
+        }
+
         //for meshes
         if (shape.primitive.type == PrimitiveType::PRIMITIVE_MESH){
             shape.primitive.meshfile = primitive->meshfile;
@@ -136,7 +142,7 @@ GLuint SceneParser::loadTexture(const std::string &filepath) {
     }
 
     // 1. Convert to 32-bit RGBA and flip vertically (Qt origin is top-left; OpenGL is bottom-left)
-    img = img.convertToFormat(QImage::Format_RGBA8888).flipped(Qt::Vertical);
+    img = img.convertToFormat(QImage::Format_RGBA8888_Premultiplied).flipped(Qt::Vertical);
 
     // 2. Generate and bind OpenGL texture object
     GLuint texID = 0;

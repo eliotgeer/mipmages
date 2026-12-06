@@ -192,7 +192,7 @@ void Realtime::paintGL() {
             // render portals
             m_renderer.renderPortals(renderData, m_portalShader, screenSize,
                                      levelViews[i], camera.projection_matrix,
-                                     clipPlane, &enter, sampleTarget);
+                                     m_time, clipPlane, &enter, sampleTarget);
         }
     }
 
@@ -201,7 +201,7 @@ void Realtime::paintGL() {
                            glm::vec4(0), static_cast<GLuint>(screenFBO), screenSize, m_time);
 
     // 3. draw portals on top, each sampling its own FBO (renderScene clears the screen, so this goes last)
-    m_renderer.renderPortals(renderData, m_portalShader, screenSize, camera.view_matrix, camera.projection_matrix);
+    m_renderer.renderPortals(renderData, m_portalShader, screenSize, camera.view_matrix, camera.projection_matrix, m_time);
 }
 
 void Realtime::resizeGL(int w, int h) {
