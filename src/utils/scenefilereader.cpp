@@ -809,7 +809,7 @@ bool ScenefileReader::parsePrimitive(const QJsonObject &prim, SceneNode *node) {
     QStringList optionalFields = {
         "meshFile", "ambient", "diffuse", "specular", "reflective", "transparent", "shininess", "ior",
         "blend", "textureFile", "textureU", "textureV", "bumpMapFile", "bumpMapU", "bumpMapV", "portal", "doubleSided",
-        "scrolling", "stepU", "stepV"};
+        "scrolling", "stepU", "stepV", "instancerType", "instancerAmount", "instancerRadius", "instancerOffset", "instancerRandomness"};
 
     QStringList allFields = requiredFields + optionalFields;
     for (auto field : prim.keys()) {
@@ -840,6 +840,11 @@ bool ScenefileReader::parsePrimitive(const QJsonObject &prim, SceneNode *node) {
     mat.bumpMap.isUsed = false;
     mat.cDiffuse.r = mat.cDiffuse.g = mat.cDiffuse.b = 1;
     node->primitives.push_back(primitive);
+    // Default Instancer
+    SceneInstancer &inst = primitive->instancer;
+    inst.clear();
+    inst.amount = 1;
+    inst.offset = inst.radius = inst.randomness = 0;
 
     std::filesystem::path basepath = std::filesystem::path(file_name).parent_path().parent_path();
     if (primType == "sphere")
@@ -1085,6 +1090,28 @@ bool ScenefileReader::parsePrimitive(const QJsonObject &prim, SceneNode *node) {
         }
     } else {
         primitive->material.textureMap.scrolling = false;
+    }
+
+
+    // INSTANCER
+    if (prim.contains("instancerType")) {
+        std::string instType = prim["instancerType"].toString().toStdString();
+        if (instType == "single") {
+            inst.type = SceneInstancer::InstancerType::SINGLE_INSTANCE;
+        }
+        else if (instType == "radial") {
+            inst.type = SceneInstancer::InstancerType::RADIAL_INSTANCE;
+            inst.radius = prim.contains("instancerRadius") && prim["instancerRadius"].isDouble() ? prim["instancerRadius"].toDouble() : 0;
+        }
+        else {
+            std::cout << "unknown instancer type \"" << primType << "\"" << std::endl;
+            return false;
+        }
+
+        inst.amount = prim.contains("instancerAmount") && prim["instancerAmount"].isDouble() ? (int) round(prim["instancerAmount"].toDouble()) : 1;
+
+        inst.offset = prim.contains("instancerOffset") && prim["instancerOffset"].isDouble() ? prim["instancerOffset"].toDouble() : 0;
+        inst.randomness = prim.contains("instancerRandomness") && prim["instancerRandomness"].isDouble() ? prim["instancerRandomness"].toDouble() : 0;
     }
 
     return true;

@@ -164,6 +164,29 @@ struct ScenePortal {
     FBOHandler targets[2];
 };
 
+// Struct which contains instancer data
+struct SceneInstancer {
+    enum class InstancerType {
+        SINGLE_INSTANCE,
+        RADIAL_INSTANCE
+    };
+
+    InstancerType type;
+    int amount;
+    float radius;
+    float offset;
+    float randomness;
+
+    void clear()
+    {
+        type = InstancerType::SINGLE_INSTANCE;
+        int amount = 1;
+        radius = 0;
+        offset = 0;
+        randomness = 0;
+    }
+};
+
 // Struct which contains data for a single primitive in a scene
 struct ScenePrimitive {
     PrimitiveType type;
@@ -182,6 +205,12 @@ struct ScenePrimitive {
     GLuint vbo = 0;
     GLuint vao = 0;
     int numVertices = 0;
+
+
+    // INSTANCER DATA
+    SceneInstancer instancer;
+    std::vector<glm::mat4> modelMatrices = std::vector<glm::mat4>();
+    GLuint instanceVBO = 0;
 };
 
 // Struct which contains data for a transformation.

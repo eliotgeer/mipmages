@@ -5,6 +5,7 @@
 #include <QKeyEvent>
 #include <iostream>
 #include <algorithm>
+#include "glm/gtx/transform.hpp"
 #include "settings.h"
 #include "utils/portal.h"
 
@@ -131,10 +132,63 @@ void Realtime::initMesh(ScenePrimitive &primitive, const std::vector<GLfloat> &d
     glEnableVertexAttribArray(2);
     glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(6 * sizeof(GLfloat)));
 
+    // ================== INSTANCE VBO SETUP
+    int amount = primitive.instancer.amount;
+    // std::cout << amount << std::endl;
+    if (primitive.modelMatrices.empty()) { // RANDOMIZES ON FIRST VBO GENERATION ONLY
+        switch(primitive.instancer.type) {
+        case SceneInstancer::InstancerType::SINGLE_INSTANCE: { // REGULAR SINGLE VBO
+            primitive.modelMatrices.push_back(glm::mat4{1.f});
+            glGenBuffers(1, &primitive.instanceVBO);
+            glBindBuffer(GL_ARRAY_BUFFER, primitive.instanceVBO);
+            glBufferData(GL_ARRAY_BUFFER, primitive.modelMatrices.size() * sizeof(glm::mat4), primitive.modelMatrices.data(), GL_STATIC_DRAW);
+            break;
+        }
+        case SceneInstancer::InstancerType::RADIAL_INSTANCE: { // RADIAL VBO
+            float radius = primitive.instancer.radius;
+            float offset = primitive.instancer.offset;
+            float randomness = primitive.instancer.randomness;
+            auto randDisplacement = [offset, randomness]() -> float{
+                if (offset <= 0.f) {
+                    return 0.f;
+                }
+                return fmod(randomness * rand(), (2 * offset * 100)) / 100.0f - offset;
+            };
+            for (unsigned int i = 0; i < amount; i++)
+            {
+                glm::mat4 model = glm::mat4(1.0f);
+                float angle = glm::radians((float)i / (float)amount * 360.0f);
+                float x = sin(angle) * radius + randDisplacement();
+                float y = randDisplacement() * 0.4f; // keep height of asteroid field smaller compared to width of x and z
+                float z = cos(angle) * radius + randDisplacement();
+                model = glm::translate(model, glm::vec3(x, y, z));
+                // TODO: ROTATE AND SCALE
+                // float scale = static_cast<float>((rand() % 20) / 100.0 + 0.05);
+                // model = Camera::getScalingMatrix(x, y, z) * model;
+                // model = glm::scale(model, glm::vec3(scale));
+                // // 3. rotation: add random rotation around a (semi)randomly picked rotation axis vector
+                // float rotAngle = static_cast<float>((rand() % 360));
+                // model = glm::rotate(model, rotAngle, glm::vec3(0.4f, 0.6f, 0.8f));
+                // 4. now add to list of matrices
+                primitive.modelMatrices.push_back(model);
+            }
+
+            // std::cout << "RADIUS " << radius << std::endl;
+            // std::cout << "OFFSET " << offset << std::endl;
+            // std::cout << "RANDOMNESS " << randomness << std::endl;
+            // std::cout << "MATRICES " << primitive.modelMatrices.size() << std::endl;
+
+            glGenBuffers(1, &primitive.instanceVBO);
+            glBindBuffer(GL_ARRAY_BUFFER, primitive.instanceVBO);
+            glBufferData(GL_ARRAY_BUFFER, primitive.modelMatrices.size() * sizeof(glm::mat4), primitive.modelMatrices.data(), GL_STATIC_DRAW);
+            break;
+        }
+        }
+    }
+
     // ================== Returning to Default State
     glBindBuffer(GL_ARRAY_BUFFER, 0);
     glBindVertexArray(0);
-
 }
 
 // called whenever vbo data needs to update, but number of vbos does not change

@@ -4,6 +4,8 @@ layout (location = 0) in vec3 o_pos;
 layout (location = 1) in vec3 o_normal;
 layout (location = 2) in vec2 o_uvs;
 
+layout (location = 5) in mat4 o_offsetMatrix; // MODEL MATRIX OFFSET
+
 out vec3 w_pos;
 out vec3 w_normal;
 out vec2 w_uvs;
@@ -19,11 +21,16 @@ uniform mat4 projection;
 uniform vec4 clipPlane;
 
 void main() {
-   // compute world space positions
+   mat4 model_matrix = ctm * o_offsetMatrix;
 
-   vec4 world_pos = ctm * vec4(o_pos, 1.0);
+   // compute world space positions
+   // vec4 world_pos = ctm * vec4(o_pos, 1.0);
+   // w_pos = world_pos.xyz;
+   // w_normal = normalize(mat3(transpose(inverse_ctm)) * o_normal);
+   // w_uvs = o_uvs;
+   vec4 world_pos = model_matrix * vec4(o_pos, 1.0);
    w_pos = world_pos.xyz;
-   w_normal = normalize(mat3(transpose(inverse_ctm)) * o_normal);
+   w_normal = normalize(transpose(inverse(mat3x3(model_matrix))) * o_normal);
    w_uvs = o_uvs;
 
    // signed distance to the clip plane; negative = clipped
