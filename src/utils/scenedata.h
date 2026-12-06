@@ -174,16 +174,22 @@ struct SceneInstancer {
     InstancerType type;
     int amount;
     float radius;
-    float offset;
+    // float offset;
     float randomness;
+    glm::vec3 offset;
+    float scale_variation;
+    glm::vec3 rotation_variation;
 
     void clear()
     {
         type = InstancerType::SINGLE_INSTANCE;
         int amount = 1;
         radius = 0;
-        offset = 0;
+        // offset = 0;
         randomness = 0;
+        glm::vec3 offset = glm::vec3(0);
+        float scale_variation = 0;
+        float rotation_variation = 0;
     }
 };
 

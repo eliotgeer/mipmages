@@ -809,7 +809,8 @@ bool ScenefileReader::parsePrimitive(const QJsonObject &prim, SceneNode *node) {
     QStringList optionalFields = {
         "meshFile", "ambient", "diffuse", "specular", "reflective", "transparent", "shininess", "ior",
         "blend", "textureFile", "textureU", "textureV", "bumpMapFile", "bumpMapU", "bumpMapV", "portal", "doubleSided",
-        "scrolling", "stepU", "stepV", "instancerType", "instancerAmount", "instancerRadius", "instancerOffset", "instancerRandomness"};
+        "scrolling", "stepU", "stepV", "instancerType", "instancerAmount", "instancerRadius", "instancerRandomness",
+        "instancerOffset", "instancerScale", "instancerRotation"};
 
     QStringList allFields = requiredFields + optionalFields;
     for (auto field : prim.keys()) {
@@ -844,7 +845,9 @@ bool ScenefileReader::parsePrimitive(const QJsonObject &prim, SceneNode *node) {
     SceneInstancer &inst = primitive->instancer;
     inst.clear();
     inst.amount = 1;
-    inst.offset = inst.radius = inst.randomness = 0;
+    // inst.offset = inst.radius = inst.randomness = 0;
+    inst.radius = inst.randomness = inst.scale_variation = 0;
+    inst.offset = inst.rotation_variation = glm::vec3(0);
 
     std::filesystem::path basepath = std::filesystem::path(file_name).parent_path().parent_path();
     if (primType == "sphere")
@@ -1110,8 +1113,51 @@ bool ScenefileReader::parsePrimitive(const QJsonObject &prim, SceneNode *node) {
 
         inst.amount = prim.contains("instancerAmount") && prim["instancerAmount"].isDouble() ? (int) round(prim["instancerAmount"].toDouble()) : 1;
 
-        inst.offset = prim.contains("instancerOffset") && prim["instancerOffset"].isDouble() ? prim["instancerOffset"].toDouble() : 0;
-        inst.randomness = prim.contains("instancerRandomness") && prim["instancerRandomness"].isDouble() ? prim["instancerRandomness"].toDouble() : 0;
+        // inst.offset = prim.contains("instancerOffset") && prim["instancerOffset"].isDouble() ? prim["instancerOffset"].toDouble() : 0;
+        inst.randomness = prim.contains("instancerRandomness") && prim["instancerRandomness"].isDouble() ? glm::clamp(prim["instancerRandomness"].toDouble(), 0.0, 1.0) : 0;
+        inst.scale_variation = prim.contains("instancerScale") && prim["instancerScale"].isDouble() ? glm::clamp(prim["instancerScale"].toDouble(), 0.0, 1.0) : 0;
+        // inst.rotation_variation = prim.contains("instancerRotation") && prim["instancerRotation"].isDouble() ? glm::clamp(prim["instancerRotation"].toDouble(), 0.0, 1.0) : 0;
+        if (prim.contains("instancerOffset")) {
+            if (!prim["instancerOffset"].isArray()) {
+                std::cout << "instancer offset must be of type array" << std::endl;
+                return false;
+            }
+            QJsonArray instancerOffset = prim["instancerOffset"].toArray();
+            if (instancerOffset.size() != 3) {
+                std::cout << "instancer offset array must be of size 3" << std::endl;
+                return false;
+            }
+
+            for (int i = 0; i < 3; i++) {
+                if (!instancerOffset[i].isDouble()) {
+                    std::cout << "instancer offset must contain floating-point values" << std::endl;
+                    return false;
+                }
+
+                inst.offset[i] = instancerOffset[i].toDouble();
+            }
+        }
+
+        if (prim.contains("instancerRotation")) {
+            if (!prim["instancerRotation"].isArray()) {
+                std::cout << "instancer rotation must be of type array" << std::endl;
+                return false;
+            }
+            QJsonArray instancerRotation = prim["instancerRotation"].toArray();
+            if (instancerRotation.size() != 3) {
+                std::cout << "instancer rotation array must be of size 3" << std::endl;
+                return false;
+            }
+
+            for (int i = 0; i < 3; i++) {
+                if (!instancerRotation[i].isDouble()) {
+                    std::cout << "instancer rotation must contain floating-point values" << std::endl;
+                    return false;
+                }
+
+                inst.rotation_variation[i] = instancerRotation[i].toDouble();
+            }
+        }
     }
 
     return true;

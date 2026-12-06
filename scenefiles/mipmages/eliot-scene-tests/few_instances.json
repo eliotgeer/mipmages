@@ -49,15 +49,17 @@
           "translate": [0.0, 0.0, 0.0],
           "primitives": [
             {
-              "type": "sphere",
+              "type": "cone",
               "diffuse": [0.6, 0.8, 0.6],
               "specular": [1.0, 1.0, 1.0],
               "shininess": 15.0,
 	      "instancerType": "radial",
 	      "instancerRadius": 2.0,
 	      "instancerAmount": 9,
-	      "instancerOffset": 0.0,
-	      "instancerRandomness" : 0.0
+	      "instancerRandomness" : 1.0,
+              "instancerOffset": [0.0, 0.0, 0.0],
+              "instancerScale": 0.0,
+              "instancerRotation": [1.0, 1.0, 1.0]
             }
           ]
         }
