@@ -5,6 +5,8 @@
 #include <QKeyEvent>
 #include <iostream>
 #include <algorithm>
+#include <numbers>
+#include "glm/gtx/transform.hpp"
 #include "settings.h"
 #include "utils/portal.h"
 
@@ -118,6 +120,7 @@ void Realtime::initMesh(ScenePrimitive &primitive, const std::vector<GLfloat> &d
     glBindVertexArray(primitive.vao);
 
     GLsizei stride = 8*sizeof(GLfloat);
+    // GLsizei stride = 14*sizeof(GLfloat);
 
     //position
     glEnableVertexAttribArray(0);
@@ -127,14 +130,80 @@ void Realtime::initMesh(ScenePrimitive &primitive, const std::vector<GLfloat> &d
     glEnableVertexAttribArray(1);
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(3 * sizeof(GLfloat)));
 
-    //normals
+    //uvs
     glEnableVertexAttribArray(2);
     glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(6 * sizeof(GLfloat)));
+
+    // // TANGENTS
+    // glEnableVertexAttribArray(3);
+    // glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(8 * sizeof(GLfloat)));
+
+    // // BITANGENTS
+    // glEnableVertexAttribArray(4);
+    // glVertexAttribPointer(4, 3, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(11 * sizeof(GLfloat)));
+
+    // ================== INSTANCE VBO SETUP
+    int amount = primitive.instancer.amount;
+    // std::cout << amount << std::endl;
+    srand(time(nullptr));
+    if (primitive.modelMatrices.empty()) { // RANDOMIZES ON FIRST VBO GENERATION ONLY
+        switch(primitive.instancer.type) {
+        case SceneInstancer::InstancerType::SINGLE_INSTANCE: { // REGULAR SINGLE VBO
+            primitive.modelMatrices.push_back(glm::mat4{1.f});
+            glGenBuffers(1, &primitive.instanceVBO);
+            glBindBuffer(GL_ARRAY_BUFFER, primitive.instanceVBO);
+            glBufferData(GL_ARRAY_BUFFER, primitive.modelMatrices.size() * sizeof(glm::mat4), primitive.modelMatrices.data(), GL_STATIC_DRAW);
+            break;
+        }
+        case SceneInstancer::InstancerType::RADIAL_INSTANCE: { // RADIAL VBO
+            float radius = primitive.instancer.radius;
+            glm::vec3 transform_offset = primitive.instancer.offset;
+            float scale_variation = primitive.instancer.scale_variation; // 0 to 1
+            glm::vec3 rotation_variation = primitive.instancer.rotation_variation;
+            float randomness = primitive.instancer.randomness;
+            auto rand0to1 = [randomness]() -> float{
+                return (float) rand() / (float) RAND_MAX * randomness;
+            };
+            auto randNeg1to1 = [randomness, rand0to1]() -> float{
+                return ((rand() / (float) RAND_MAX) * 2.f - 1) * randomness;
+            };
+            for (unsigned int i = 0; i < amount; i++)
+            {
+                glm::mat4 model = glm::mat4(1.0f);
+                float angle = glm::radians((float)i / (float)amount * 360.0f);
+                float x = sin(angle) * radius + randNeg1to1() * transform_offset.x;
+                float y = randNeg1to1() * transform_offset.y;
+                float z = cos(angle) * radius + randNeg1to1() * transform_offset.z;
+                model = glm::translate(model, glm::vec3(x, y, z));
+                float scale = 1.f + 1.f * scale_variation * randNeg1to1();
+                model = glm::scale(model, glm::vec3(scale));
+                float xAngle = randNeg1to1() * rotation_variation.x * (2 * std::numbers::pi);
+                float yAngle = randNeg1to1() * rotation_variation.y * (2 * std::numbers::pi);
+                float zAngle = randNeg1to1() * rotation_variation.z * (2 * std::numbers::pi);
+                model = glm::rotate(model, xAngle, glm::vec3(1.f, 0.f, 0.f)); // ROTATE X
+                model = glm::rotate(model, yAngle, glm::vec3(0.f, 1.f, 0.f)); // ROTATE Y
+                model = glm::rotate(model, zAngle, glm::vec3(0.f, 0.f, 1.f)); // ROTATE Z
+                primitive.modelMatrices.push_back(model);
+            }
+
+            // std::cout << "RADIUS " << radius << std::endl;
+            // std::cout << "RANDOMNESS " << randomness << std::endl;
+            // std::cout << "MATRICES " << primitive.modelMatrices.size() << std::endl;
+            // std::cout << "OFFSET " << transform_offset.x << "/" << transform_offset.y << "/" << transform_offset.z << std::endl;
+            // std::cout << "SCALE " << scale_variation << std::endl;
+            // std::cout << "ROTATION " << rotation_variation.x << "/" << rotation_variation.y << "/" << rotation_variation.z << std::endl;
+
+            glGenBuffers(1, &primitive.instanceVBO);
+            glBindBuffer(GL_ARRAY_BUFFER, primitive.instanceVBO);
+            glBufferData(GL_ARRAY_BUFFER, primitive.modelMatrices.size() * sizeof(glm::mat4), primitive.modelMatrices.data(), GL_STATIC_DRAW);
+            break;
+        }
+        }
+    }
 
     // ================== Returning to Default State
     glBindBuffer(GL_ARRAY_BUFFER, 0);
     glBindVertexArray(0);
-
 }
 
 // called whenever vbo data needs to update, but number of vbos does not change
@@ -335,6 +404,8 @@ void Realtime::timerEvent(QTimerEvent *event) {
     KeyHandler::updateCameraPos(this->camera, m_keyMap, deltaTime);
 
     update(); // asks for a PaintGL() call to occur
+
+    // std::cout << "FPS: " << 1.f / deltaTime << std::endl;
 }
 
 // DO NOT EDIT

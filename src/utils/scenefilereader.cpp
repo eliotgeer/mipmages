@@ -807,9 +807,10 @@ bool ScenefileReader::parseGroups(const QJsonValue &groups, SceneNode *parent) {
 bool ScenefileReader::parsePrimitive(const QJsonObject &prim, SceneNode *node) {
     QStringList requiredFields = {"type"};
     QStringList optionalFields = {
-                                   "meshFile", "ambient", "diffuse", "specular", "reflective", "transparent", "shininess", "ior",
-                                   "blend", "textureFile", "textureU", "textureV", "bumpMapFile", "bumpMapU", "bumpMapV", "portal", "doubleSided",
-                                   "scrolling", "stepU", "stepV", "fps", "maskFile"};
+        "meshFile", "ambient", "diffuse", "specular", "reflective", "transparent", "shininess", "ior",
+        "blend", "textureFile", "textureU", "textureV", "normalMapFile", "normalMapU", "normalMapV", "portal", "doubleSided",
+        "scrolling", "stepU", "stepV", "instancerType", "instancerAmount", "instancerRadius", "instancerRandomness",
+        "instancerOffset", "instancerScale", "instancerRotation", "fps", "maskFile"};
 
     QStringList allFields = requiredFields + optionalFields;
     for (auto field : prim.keys()) {
@@ -837,9 +838,16 @@ bool ScenefileReader::parsePrimitive(const QJsonObject &prim, SceneNode *node) {
     mat.clear();
     primitive->type = PrimitiveType::PRIMITIVE_CUBE;
     mat.textureMap.isUsed = false;
-    mat.bumpMap.isUsed = false;
+    mat.normalMap.isUsed = false;
     mat.cDiffuse.r = mat.cDiffuse.g = mat.cDiffuse.b = 1;
     node->primitives.push_back(primitive);
+    // Default Instancer
+    SceneInstancer &inst = primitive->instancer;
+    inst.clear();
+    inst.amount = 1;
+    // inst.offset = inst.radius = inst.randomness = 0;
+    inst.radius = inst.randomness = inst.scale_variation = 0;
+    inst.offset = inst.rotation_variation = glm::vec3(0);
 
     std::filesystem::path basepath = std::filesystem::path(file_name).parent_path().parent_path();
     if (primType == "sphere")
@@ -1007,17 +1015,17 @@ bool ScenefileReader::parsePrimitive(const QJsonObject &prim, SceneNode *node) {
         mat.textureMap.isUsed = true;
     }
 
-    if (prim.contains("bumpMapFile")) {
-        if (!prim["bumpMapFile"].isString()) {
-            std::cout << "primitive bumpMapFile must be of type string" << std::endl;
+    if (prim.contains("normalMapFile")) {
+        if (!prim["normalMapFile"].isString()) {
+            std::cout << "primitive normalMapFile must be of type string" << std::endl;
             return false;
         }
-        std::filesystem::path fileRelativePath(prim["bumpMapFile"].toString().toStdString());
+        std::filesystem::path fileRelativePath(prim["normalMapFile"].toString().toStdString());
 
-        mat.bumpMap.filename = (basepath / fileRelativePath).string();
-        mat.bumpMap.repeatU = prim.contains("bumpMapU") && prim["bumpMapU"].isDouble() ? prim["bumpMapU"].toDouble() : 1;
-        mat.bumpMap.repeatV = prim.contains("bumpMapV") && prim["bumpMapV"].isDouble() ? prim["bumpMapV"].toDouble() : 1;
-        mat.bumpMap.isUsed = true;
+        mat.normalMap.filename = (basepath / fileRelativePath).string();
+        mat.normalMap.repeatU = prim.contains("normalMapU") && prim["normalMapU"].isDouble() ? prim["normalMapU"].toDouble() : 1;
+        mat.normalMap.repeatV = prim.contains("normalMapV") && prim["normalMapV"].isDouble() ? prim["normalMapV"].toDouble() : 1;
+        mat.normalMap.isUsed = true;
     }
 
     if (prim.contains("doubleSided")){
@@ -1108,6 +1116,71 @@ bool ScenefileReader::parsePrimitive(const QJsonObject &prim, SceneNode *node) {
         }
     } else {
         primitive->material.textureMap.scrolling = false;
+    }
+
+
+    // INSTANCER
+    if (prim.contains("instancerType")) {
+        std::string instType = prim["instancerType"].toString().toStdString();
+        if (instType == "single") {
+            inst.type = SceneInstancer::InstancerType::SINGLE_INSTANCE;
+        }
+        else if (instType == "radial") {
+            inst.type = SceneInstancer::InstancerType::RADIAL_INSTANCE;
+            inst.radius = prim.contains("instancerRadius") && prim["instancerRadius"].isDouble() ? prim["instancerRadius"].toDouble() : 0;
+        }
+        else {
+            std::cout << "unknown instancer type \"" << primType << "\"" << std::endl;
+            return false;
+        }
+
+        inst.amount = prim.contains("instancerAmount") && prim["instancerAmount"].isDouble() ? (int) round(prim["instancerAmount"].toDouble()) : 1;
+
+        // inst.offset = prim.contains("instancerOffset") && prim["instancerOffset"].isDouble() ? prim["instancerOffset"].toDouble() : 0;
+        inst.randomness = prim.contains("instancerRandomness") && prim["instancerRandomness"].isDouble() ? glm::clamp(prim["instancerRandomness"].toDouble(), 0.0, 1.0) : 0;
+        inst.scale_variation = prim.contains("instancerScale") && prim["instancerScale"].isDouble() ? glm::clamp(prim["instancerScale"].toDouble(), 0.0, 1.0) : 0;
+        // inst.rotation_variation = prim.contains("instancerRotation") && prim["instancerRotation"].isDouble() ? glm::clamp(prim["instancerRotation"].toDouble(), 0.0, 1.0) : 0;
+        if (prim.contains("instancerOffset")) {
+            if (!prim["instancerOffset"].isArray()) {
+                std::cout << "instancer offset must be of type array" << std::endl;
+                return false;
+            }
+            QJsonArray instancerOffset = prim["instancerOffset"].toArray();
+            if (instancerOffset.size() != 3) {
+                std::cout << "instancer offset array must be of size 3" << std::endl;
+                return false;
+            }
+
+            for (int i = 0; i < 3; i++) {
+                if (!instancerOffset[i].isDouble()) {
+                    std::cout << "instancer offset must contain floating-point values" << std::endl;
+                    return false;
+                }
+
+                inst.offset[i] = instancerOffset[i].toDouble();
+            }
+        }
+
+        if (prim.contains("instancerRotation")) {
+            if (!prim["instancerRotation"].isArray()) {
+                std::cout << "instancer rotation must be of type array" << std::endl;
+                return false;
+            }
+            QJsonArray instancerRotation = prim["instancerRotation"].toArray();
+            if (instancerRotation.size() != 3) {
+                std::cout << "instancer rotation array must be of size 3" << std::endl;
+                return false;
+            }
+
+            for (int i = 0; i < 3; i++) {
+                if (!instancerRotation[i].isDouble()) {
+                    std::cout << "instancer rotation must contain floating-point values" << std::endl;
+                    return false;
+                }
+
+                inst.rotation_variation[i] = instancerRotation[i].toDouble();
+            }
+        }
     }
 
     return true;

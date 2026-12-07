@@ -23,6 +23,8 @@ private:
     // 1x1 white texture kept bound on unit 0 when a shape has no texture,
     // so the sampler never points at texture 0 (which macOS flags as unloadable)
     GLuint m_defaultTexture = 0;
+
+    void drawShape(const RenderShapeData shape, const RenderData& renderData, const GLuint m_shader, const glm::mat4 &view, const glm::mat4 &proj, const glm::vec4 &clipPlane, GLuint targetFBO, const glm::vec2 screenSize, float time);
 };
 
 #endif // RENDERER_H
