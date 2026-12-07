@@ -47,6 +47,7 @@ void main() {
    // w_pos = world_pos.xyz;
    // w_normal = normalize(mat3(transpose(inverse_ctm)) * o_normal);
    // w_uvs = o_uvs;
+   mat4 model_matrix = ctm * o_offsetMatrix;
    vec4 world_pos = model_matrix * vec4(o_pos, 1.0);
    w_pos = world_pos.xyz;
    w_normal = normalize(transpose(inverse(mat3x3(model_matrix))) * o_normal);
