@@ -108,4 +108,9 @@ private:
     float m_stepSpeed = 2.0f;    // how far it moves per second when the animation plays at blender speed
 
     void poseCharacter();
+
+    // CASTING (P plays the cast animation once, it is the second animation in the .skin file)
+    bool m_casting = false;             // true while the cast is playing
+    float m_castFrame = 0.0f;           // how far into the cast i am, counted in frames
+
 };

@@ -171,6 +171,8 @@ void Realtime::paintGL() {
     character.texture = m_skin_texture;
     character.skinMatrices = m_skeleton.skinMatrices();
 
+
+
     // 1. render what you see through each portal into that portal's FBO.
     for (const RenderShapeData &portal : renderData.portals){
         // get pointer to entrance portal and the one linked to it
@@ -314,7 +316,7 @@ void Realtime::settingsChanged() {
 
 // ================== MIPMAGE: skeleton, skinning and walking
 
-// ------------------- loadCharacter (loads a rigged mesh and its skeleton from a .skin file)
+// ------------------ loadCharacter (loads a rigged mesh and its skeleton from a .skin file)
 
 void Realtime::loadCharacter(const std::string &path) {
     linearskinning mesh;
@@ -371,6 +373,18 @@ void Realtime::poseCharacter() {
 
     // mix the idle pose (frame 0) with the walking pose: 0 = all idle, 1 = all walking
     Frame pose = Animation::blend(walk.frames[0], walk.poseAt(frame), m_walkAmount);
+
+    // CASTING: while the cast plays, its pose is used instead
+    if (m_casting) {
+        const Animation &cast = m_animations[1];
+        float castLast = static_cast<float>(cast.frames.size() - 1);
+
+        // my cast ends with his arm up, so i play it forwards and then backwards to bring the arm down again
+        float castFrame = m_castFrame;
+        if (castFrame > castLast) castFrame = 2.0f * castLast - castFrame;
+
+        pose = cast.poseAt(castFrame);
+    }
 
     // joint 0 is the root and every other joint hangs off it,
     // so moving and turning the root moves and turns the whole character
@@ -484,6 +498,19 @@ void Realtime::timerEvent(QTimerEvent *event) {
         if (m_keyMap[Qt::Key_Down])  direction.z += 1.0f;
         if (m_keyMap[Qt::Key_Right]) direction.x += 1.0f;
         if (m_keyMap[Qt::Key_Left])  direction.x -= 1.0f;
+
+        // CASTING: P starts the cast (the second animation in the file), it plays once
+        if (m_keyMap[Qt::Key_P] && !m_casting) {
+            m_casting = true;
+            m_castFrame = 0.0f;
+        }
+        if (m_casting) {
+            // forwards to the last frame and back again, so 2 times the length
+            float castLength = 2.0f * (m_animations[1].frames.size() - 1);
+            m_castFrame += m_animations[1].framesPerSecond * m_playSpeed * deltaTime;
+            if (m_castFrame >= castLength) m_casting = false;
+        }
+
         bool walking = glm::length(direction) > 0.0f;
 
         if (walking) {
