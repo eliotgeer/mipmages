@@ -39,8 +39,9 @@ uniform float repeatV;
 uniform float blend;
 
 uniform bool scrolling;
-uniform float stepU; // how many pixels to move horizontally second
-uniform float stepV; // how many pixels to move vertically second
+uniform float stepU; // pixels to move horizontally per second (or per frame if fps > 0)
+uniform float stepV; // pixels to move vertically per second (or per frame if fps > 0)
+uniform float fps;   // 0 = smooth scrolling; > 0 = discrete jumps, fps times per second
 uniform float time;
 
 uniform int numLights;
@@ -61,7 +62,10 @@ void main() {
       if (scrolling){
          // move UV to the correct scrolling offset
          vec2 texSize = vec2(textureSize(texSampler, 0));
-         vec2 offset  = vec2(stepU, stepV) * time / texSize;
+         // smooth: step is px/sec, so multiply by seconds.
+         // stepped: step is px/frame, so multiply by the whole number of frames elapsed.
+         float t = (fps > 0.0) ? floor(time * fps) : time;
+         vec2 offset  = vec2(stepU, stepV) * t / texSize;
          tiledUV += fract(offset);
       }
 

@@ -101,6 +101,7 @@ struct SceneFileMap {
     bool scrolling = false;
     int stepU = 0;
     int stepV = 0;
+    float fps = 0.0f; // 0 = smooth (step is px/sec); >0 = jump every 1/fps sec (step is px/frame)
 
     void clear()
     {
@@ -111,6 +112,7 @@ struct SceneFileMap {
         scrolling = false;
         stepU = 0;
         stepV = 0;
+        fps = 0.0f;
 
         filename = std::string();
     }
@@ -160,6 +162,7 @@ struct ScenePortal {
     int id;
     int linkedTo = -1;
     float blend = 1;
+    std::string maskFile; // optional mask image; empty = no mask
     glm::mat4 rigid; //ctm without scale
     FBOHandler targets[2];
 };

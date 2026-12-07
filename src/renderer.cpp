@@ -93,6 +93,7 @@ void Renderer::renderScene(const RenderData& renderData, const GLuint m_shader,
                 glUniform1i(glGetUniformLocation(m_shader, "scrolling"), 1);
                 glUniform1f(glGetUniformLocation(m_shader, "stepU"), texMap.stepU);
                 glUniform1f(glGetUniformLocation(m_shader, "stepV"), texMap.stepV);
+                glUniform1f(glGetUniformLocation(m_shader, "fps"), texMap.fps);
                 glUniform1f(glGetUniformLocation(m_shader, "time"), time);
             } else {
                 glUniform1i(glGetUniformLocation(m_shader, "scrolling"), 0);
@@ -134,7 +135,7 @@ void Renderer::renderScene(const RenderData& renderData, const GLuint m_shader,
 
 void Renderer::renderPortals(const RenderData& renderData, const GLuint portalShader,
                              const glm::vec2 screenSize,
-                             const glm::mat4& view, const glm::mat4& proj,
+                             const glm::mat4& view, const glm::mat4& proj, float time,
                              const glm::vec4& clipPlane,
                              const ScenePortal* recursing, int sampleTarget){
     glUseProgram(portalShader);
@@ -155,7 +156,14 @@ void Renderer::renderPortals(const RenderData& renderData, const GLuint portalSh
     ////////////////
     glUniform2f(glGetUniformLocation(portalShader, "screenSize"), screenSize.x, screenSize.y);
 
-    glUniform1i(glGetUniformLocation(portalShader, "texSampler"), 0);
+    glUniform1i(glGetUniformLocation(portalShader, "texSampler"), 0);     // fbo view on unit 0
+    glUniform1i(glGetUniformLocation(portalShader, "overlaySampler"), 1); // overlay texture on unit 1
+    glUniform1i(glGetUniformLocation(portalShader, "maskSampler"), 2);    // portal mask on unit 2
+
+    // portals can be partly see-through (mask / overlay alpha), and the shader outputs premultiplied color.
+    // keep the framebuffer's alpha untouched so the window itself doesn't become transparent.
+    glEnable(GL_BLEND);
+    glBlendFuncSeparate(GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE);
 
     // portals are single-sided quads
     glEnable(GL_CULL_FACE);
@@ -186,8 +194,47 @@ void Renderer::renderPortals(const RenderData& renderData, const GLuint portalSh
         glUniform1i(glGetUniformLocation(portalShader, "isSecond"), isSecond);
         glUniform1f(glGetUniformLocation(portalShader, "blend"), portal.primitive.portal.blend);
 
+        // send texture info to frag
+        const SceneFileMap &overlayMap = portal.primitive.material.textureMap;
+        if (overlayMap.isUsed && renderData.texture_cache.count(overlayMap.filename) && renderData.texture_cache.at(overlayMap.filename) != 0) {
+            glUniform1i(glGetUniformLocation(portalShader, "useTexture"), 1);
+            glUniform1f(glGetUniformLocation(portalShader, "repeatU"), overlayMap.repeatU);
+            glUniform1f(glGetUniformLocation(portalShader, "repeatV"), overlayMap.repeatV);
+
+            glActiveTexture(GL_TEXTURE1);
+            glBindTexture(GL_TEXTURE_2D, renderData.texture_cache.at(overlayMap.filename));
+
+            // send scrolling texture info to frag
+            if (portal.primitive.material.textureMap.scrolling){
+                glUniform1i(glGetUniformLocation(portalShader, "scrolling"), 1);
+                glUniform1f(glGetUniformLocation(portalShader, "stepU"), overlayMap.stepU);
+                glUniform1f(glGetUniformLocation(portalShader, "stepV"), overlayMap.stepV);
+                glUniform1f(glGetUniformLocation(portalShader, "fps"), overlayMap.fps);
+                glUniform1f(glGetUniformLocation(portalShader, "time"), time);
+            } else {
+                glUniform1i(glGetUniformLocation(portalShader, "scrolling"), 0);
+            }
+        } else {
+            glUniform1i(glGetUniformLocation(portalShader, "useTexture"), 0);
+            glActiveTexture(GL_TEXTURE1);
+            glBindTexture(GL_TEXTURE_2D, m_defaultTexture);
+            glUniform1i(glGetUniformLocation(portalShader, "scrolling"), 0);
+        }
+
+        // send mask info to frag (black = portal view, white = background shows through)
+        const std::string &maskFile = portal.primitive.portal.maskFile;
+        bool useMask = !maskFile.empty() && renderData.texture_cache.count(maskFile) && renderData.texture_cache.at(maskFile) != 0;
+        glUniform1i(glGetUniformLocation(portalShader, "useMask"), useMask);
+        glActiveTexture(GL_TEXTURE2);
+        glBindTexture(GL_TEXTURE_2D, useMask ? renderData.texture_cache.at(maskFile) : m_defaultTexture);
+
         glDrawArrays(GL_TRIANGLES, 0, portal.primitive.numVertices);
     }
+
+    glDisable(GL_BLEND);
+
+    // leave unit 0 active so later passes that assume it aren't affected
+    glActiveTexture(GL_TEXTURE0);
 
     glBindVertexArray(0);
     glUseProgram(0);

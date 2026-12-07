@@ -13,9 +13,9 @@
 
 #define ERROR_AT(e) "error at line " << e.lineNumber() << " col " << e.columnNumber() << ": "
 #define PARSE_ERROR(e) std::cout << ERROR_AT(e) << "could not parse <" << e.tagName().toStdString() \
-                                 << ">" << std::endl
+<< ">" << std::endl
 #define UNSUPPORTED_ELEMENT(e) std::cout << ERROR_AT(e) << "unsupported element <" \
-                                         << e.tagName().toStdString() << ">" << std::endl;
+       << e.tagName().toStdString() << ">" << std::endl;
 
 // Students, please ignore this file.
 ScenefileReader::ScenefileReader(const std::string &name) {
@@ -810,7 +810,7 @@ bool ScenefileReader::parsePrimitive(const QJsonObject &prim, SceneNode *node) {
         "meshFile", "ambient", "diffuse", "specular", "reflective", "transparent", "shininess", "ior",
         "blend", "textureFile", "textureU", "textureV", "normalMapFile", "normalMapU", "normalMapV", "portal", "doubleSided",
         "scrolling", "stepU", "stepV", "instancerType", "instancerAmount", "instancerRadius", "instancerRandomness",
-        "instancerOffset", "instancerScale", "instancerRotation"};
+        "instancerOffset", "instancerScale", "instancerRotation", "fps", "maskFile"};
 
     QStringList allFields = requiredFields + optionalFields;
     for (auto field : prim.keys()) {
@@ -1050,6 +1050,20 @@ bool ScenefileReader::parsePrimitive(const QJsonObject &prim, SceneNode *node) {
         primitive->isPortal = false;
     }
 
+    // portal mask: black = portal view, white = background shows through
+    if (prim.contains("maskFile")) {
+        if (!prim.contains("portal")) {
+            std::cout << "maskFile can only be used on portals" << std::endl;
+            return false;
+        }
+        if (!prim["maskFile"].isString()) {
+            std::cout << "primitive maskFile must be of type string" << std::endl;
+            return false;
+        }
+        std::filesystem::path maskRelativePath(prim["maskFile"].toString().toStdString());
+        primitive->portal.maskFile = (basepath / maskRelativePath).string();
+    }
+
     if (prim.contains("blend")) {
         if (!prim["blend"].isDouble()) {
             std::cout << "primitive blend must be of type float" << std::endl;
@@ -1083,6 +1097,15 @@ bool ScenefileReader::parsePrimitive(const QJsonObject &prim, SceneNode *node) {
                     // if no stepU or stepV is specified, default value of 1 is applied
                     primitive->material.textureMap.stepU = 1;
                     primitive->material.textureMap.stepV = 1;
+                }
+                // optional fps: if set, the texture jumps in discrete steps (e.g. spritesheets)
+                if (prim.contains("fps")){
+                    if (prim["fps"].isDouble() && prim["fps"].toDouble() >= 0){
+                        primitive->material.textureMap.fps = prim["fps"].toDouble();
+                    } else {
+                        std::cout << "fps must be a non-negative number" << std::endl;
+                        return false;
+                    }
                 }
             } else {
                 primitive->material.textureMap.scrolling = false;
