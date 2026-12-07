@@ -101,6 +101,7 @@ struct SceneFileMap {
     bool scrolling = false;
     int stepU = 0;
     int stepV = 0;
+    float fps = 0.0f; // 0 = smooth (step is px/sec); >0 = jump every 1/fps sec (step is px/frame)
 
     void clear()
     {
@@ -111,6 +112,7 @@ struct SceneFileMap {
         scrolling = false;
         stepU = 0;
         stepV = 0;
+        fps = 0.0f;
 
         filename = std::string();
     }
@@ -132,7 +134,7 @@ struct SceneMaterial {
     float blend;             // Used for texture mapping
 
     SceneColor cEmissive; // Not used
-    SceneFileMap bumpMap; // Not used
+    SceneFileMap normalMap; // Not used
 
 
     void clear()
@@ -151,7 +153,7 @@ struct SceneMaterial {
         blend = 0;
 
         cEmissive = glm::vec4(0);
-        bumpMap.clear();
+        normalMap.clear();
     }
 };
 
@@ -160,8 +162,38 @@ struct ScenePortal {
     int id;
     int linkedTo = -1;
     float blend = 1;
+    std::string maskFile; // optional mask image; empty = no mask
     glm::mat4 rigid; //ctm without scale
     FBOHandler targets[2];
+};
+
+// Struct which contains instancer data
+struct SceneInstancer {
+    enum class InstancerType {
+        SINGLE_INSTANCE,
+        RADIAL_INSTANCE
+    };
+
+    InstancerType type;
+    int amount;
+    float radius;
+    // float offset;
+    float randomness;
+    glm::vec3 offset;
+    float scale_variation;
+    glm::vec3 rotation_variation;
+
+    void clear()
+    {
+        type = InstancerType::SINGLE_INSTANCE;
+        int amount = 1;
+        radius = 0;
+        // offset = 0;
+        randomness = 0;
+        glm::vec3 offset = glm::vec3(0);
+        float scale_variation = 0;
+        float rotation_variation = 0;
+    }
 };
 
 // Struct which contains data for a single primitive in a scene
@@ -182,6 +214,12 @@ struct ScenePrimitive {
     GLuint vbo = 0;
     GLuint vao = 0;
     int numVertices = 0;
+
+
+    // INSTANCER DATA
+    SceneInstancer instancer;
+    std::vector<glm::mat4> modelMatrices = std::vector<glm::mat4>();
+    GLuint instanceVBO = 0;
 };
 
 // Struct which contains data for a transformation.
