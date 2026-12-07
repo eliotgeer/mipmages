@@ -19,7 +19,8 @@ void Renderer::cleanup(){
 
 void Renderer::renderScene(const RenderData& renderData, const GLuint m_shader,
                            const glm::mat4& view, const glm::mat4& proj,
-                           const glm::vec4& clipPlane, GLuint targetFBO, const glm::vec2 screenSize, float time){
+                           const glm::vec4& clipPlane, GLuint targetFBO, const glm::vec2 screenSize, float time,
+                           const SkinnedCharacter* character){
     // draw into the requested target (a portal's FBO, or Qt's default framebuffer)
     glBindFramebuffer(GL_FRAMEBUFFER, targetFBO);
     glViewport(0, 0, screenSize.x, screenSize.y);
@@ -29,6 +30,9 @@ void Renderer::renderScene(const RenderData& renderData, const GLuint m_shader,
 
     // Bind the shader
     glUseProgram(m_shader);
+
+    // the scene shapes have no bones, so skinning is off until the character is drawn
+    glUniform1i(glGetUniformLocation(m_shader, "useSkinning"), 0);
 
     // clip plane: an all-zero plane means "no clipping" (the main pass)
     glUniform4fv(glGetUniformLocation(m_shader, "clipPlane"), 1, &clipPlane[0]);
@@ -125,12 +129,68 @@ void Renderer::renderScene(const RenderData& renderData, const GLuint m_shader,
         glDrawArraysInstanced(GL_TRIANGLES, 0, shape.primitive.numVertices, amount);
     }
 
+    // the skinned character goes into every pass, so it also shows up through portals
+    if (character != nullptr) renderCharacter(renderData, m_shader, view, proj, *character);
+
     // unbind shader/vao
     glBindVertexArray(0);
     glUseProgram(0);
 
     // portal.vert doesn't write gl_ClipDistance, so never leave clipping on for later passes
     glDisable(GL_CLIP_DISTANCE0);
+}
+
+// ------------------- renderCharacter (linear blend skinning: draws the mesh that follows the skeleton)
+
+void Renderer::renderCharacter(const RenderData& renderData, const GLuint m_shader,
+                               const glm::mat4& view, const glm::mat4& proj,
+                               const SkinnedCharacter& character){
+    // nothing to draw until a .skin file is loaded
+    if (character.vertexCount == 0) return;
+
+    // one matrix per joint: where the joint is now * undo where it was in the bind pose
+    // (the shader array has room for 50, the wizard has 30)
+    glUniform1i(glGetUniformLocation(m_shader, "useSkinning"), 1);
+    glUniformMatrix4fv(glGetUniformLocation(m_shader, "boneMatrices"),
+                       character.skinMatrices.size(), GL_FALSE, &character.skinMatrices[0][0][0]);
+
+    // the mesh is already placed by its bones, so the ctm does nothing
+    glm::mat4 identity = glm::mat4(1.0f);
+    glUniformMatrix4fv(glGetUniformLocation(m_shader, "ctm"), 1, GL_FALSE, &identity[0][0]);
+    glUniformMatrix4fv(glGetUniformLocation(m_shader, "inverse_ctm"), 1, GL_FALSE, &identity[0][0]);
+    glUniformMatrix4fv(glGetUniformLocation(m_shader, "view"), 1, GL_FALSE, &view[0][0]);
+    glUniformMatrix4fv(glGetUniformLocation(m_shader, "projection"), 1, GL_FALSE, &proj[0][0]);
+
+    // how strong the light terms are, and a little shine
+    glm::vec3 shine = glm::vec3(0.3f, 0.3f, 0.3f);
+    glUniform1f(glGetUniformLocation(m_shader, "ka"), renderData.globalData.ka);
+    glUniform1f(glGetUniformLocation(m_shader, "kd"), renderData.globalData.kd);
+    glUniform1f(glGetUniformLocation(m_shader, "ks"), renderData.globalData.ks);
+    glUniform3fv(glGetUniformLocation(m_shader, "cSpecular"), 1, &shine[0]);
+    glUniform1f(glGetUniformLocation(m_shader, "shininess"), 20.0f);
+
+    // the texture gives all of the color (blend 1), in the ambient light too
+    glUniform1i(glGetUniformLocation(m_shader, "useTexture"), 1);
+    glUniform1i(glGetUniformLocation(m_shader, "textureAmbient"), 1);
+    glUniform1f(glGetUniformLocation(m_shader, "repeatU"), 1.0f);
+    glUniform1f(glGetUniformLocation(m_shader, "repeatV"), 1.0f);
+    glUniform1f(glGetUniformLocation(m_shader, "blend"), 1.0f);
+    glUniform1i(glGetUniformLocation(m_shader, "scrolling"), 0);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, character.texture);
+
+    // sleeves, robes and the lantern are open shapes, so i can see their insides: draw both sides
+    glDisable(GL_CULL_FACE);
+
+    glBindVertexArray(character.vao);
+    glDrawArrays(GL_TRIANGLES, 0, character.vertexCount);
+
+    // back to no texture, no skinning and hidden back faces for whatever gets drawn next
+    glUniform1i(glGetUniformLocation(m_shader, "textureAmbient"), 0);
+    glUniform1i(glGetUniformLocation(m_shader, "useTexture"), 0);
+    glBindTexture(GL_TEXTURE_2D, m_defaultTexture);
+    glEnable(GL_CULL_FACE);
+    glUniform1i(glGetUniformLocation(m_shader, "useSkinning"), 0);
 }
 
 void Renderer::renderPortals(const RenderData& renderData, const GLuint portalShader,
@@ -240,45 +300,3 @@ void Renderer::renderPortals(const RenderData& renderData, const GLuint portalSh
     glUseProgram(0);
     glDisable(GL_CLIP_DISTANCE0);
 }
-
-
-
-
-
-
-
-
-// // SHAPE INSTANCING
-// void Renderer::drawShape(const RenderShapeData shape, const RenderData& renderData, const GLuint m_shader,
-//                          const glm::mat4& view, const glm::mat4& proj,
-//                          const glm::vec4& clipPlane, GLuint targetFBO, const glm::vec2 screenSize, float time) {
-
-//     // SceneInstancer instancerData = shape.primitive.instancer;
-//     // int amount = instancerData.amount;
-
-//     // DRAW SHAPE
-//     // glBindBuffer(GL_ARRAY_BUFFER, shape.primitive.vbo);
-//     // glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(GLfloat) * ATTRIBUTE_STRIDE, reinterpret_cast<void*>(0));
-//     // glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(GLfloat) * ATTRIBUTE_STRIDE, reinterpret_cast<void*>(3 * sizeof(GLfloat)));
-//     // glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(GLfloat) * ATTRIBUTE_STRIDE, reinterpret_cast<void*>(6 * sizeof(GLfloat)));
-//     // glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, sizeof(GLfloat) * ATTRIBUTE_STRIDE, reinterpret_cast<void*>(8 * sizeof(GLfloat)));
-//     // glVertexAttribPointer(4, 3, GL_FLOAT, GL_FALSE, sizeof(GLfloat) * ATTRIBUTE_STRIDE, reinterpret_cast<void*>(11 * sizeof(GLfloat)));
-//     // INSTANCING PARAMETERS
-//     glBindBuffer(GL_ARRAY_BUFFER, shape.primitive.instanceVBO);
-//     glEnableVertexAttribArray(5);
-//     glVertexAttribPointer(5, 4, GL_FLOAT, GL_FALSE, sizeof(glm::mat4), reinterpret_cast<void*>(0));
-//     glVertexAttribDivisor(5, 1);
-//     glEnableVertexAttribArray(6);
-//     glVertexAttribPointer(6, 4, GL_FLOAT, GL_FALSE, sizeof(glm::mat4), reinterpret_cast<void*>(1 * sizeof(glm::vec4)));
-//     glVertexAttribDivisor(6, 1);
-//     glEnableVertexAttribArray(7);
-//     glVertexAttribPointer(7, 4, GL_FLOAT, GL_FALSE, sizeof(glm::mat4), reinterpret_cast<void*>(2 * sizeof(glm::vec4)));
-//     glVertexAttribDivisor(7, 1);
-//     glEnableVertexAttribArray(8);
-//     glVertexAttribPointer(8, 4, GL_FLOAT, GL_FALSE, sizeof(glm::mat4), reinterpret_cast<void*>(3 * sizeof(glm::vec4)));
-//     glVertexAttribDivisor(8, 1);
-
-//     // INSTANCED DRAW
-//     // glDrawArraysInstanced(GL_TRIANGLES, 0, shape.primitive.numVertices / ATTRIBUTE_STRIDE, amount);
-//     glDrawArraysInstanced(GL_TRIANGLES, 0, shape.primitive.numVertices, amount);
-// }

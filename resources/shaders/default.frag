@@ -37,6 +37,7 @@ uniform bool useTexture;
 uniform float repeatU;
 uniform float repeatV;
 uniform float blend;
+uniform bool textureAmbient; // true = the ambient light also takes its color from the texture (the skinned character uses this)
 
 uniform bool scrolling;
 uniform float stepU; // pixels to move horizontally per second (or per frame if fps > 0)
@@ -71,7 +72,11 @@ void main() {
 
       vec3 texColor = texture(texSampler, tiledUV).rgb;
       diffuse_blend = (1-blend)*diffuse_blend + blend*texColor;
-   }
+
+      // without this a textured surface turns one flat color wherever no light reaches it
+      if (textureAmbient) illumination = ka * ((1-blend)*cAmbient + blend*texColor);
+        }
+
 
    // for each light
    for (int i = 0; i < numLights; i++){
@@ -126,4 +131,5 @@ void main() {
    }
 
    fragColor = vec4(clamp(illumination, 0.0, 1.0), 1.0);
+
 }
