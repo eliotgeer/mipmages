@@ -85,6 +85,7 @@ void SceneParser::parse_dfs(SceneNode &graph, RenderData &renderData, glm::mat4 
                     SceneParser::loadTexture(shape.primitive.material.normalMap.filename);
 
             }
+        }
         // read image file for portal mask
         const std::string &maskFile = shape.primitive.portal.maskFile;
         if (!maskFile.empty() && texture_cache.find(maskFile) == texture_cache.end()){
