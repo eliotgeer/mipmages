@@ -132,7 +132,7 @@ struct SceneMaterial {
     float blend;             // Used for texture mapping
 
     SceneColor cEmissive; // Not used
-    SceneFileMap bumpMap; // Not used
+    SceneFileMap normalMap; // Not used
 
 
     void clear()
@@ -151,7 +151,7 @@ struct SceneMaterial {
         blend = 0;
 
         cEmissive = glm::vec4(0);
-        bumpMap.clear();
+        normalMap.clear();
     }
 };
 

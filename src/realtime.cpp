@@ -120,6 +120,7 @@ void Realtime::initMesh(ScenePrimitive &primitive, const std::vector<GLfloat> &d
     glBindVertexArray(primitive.vao);
 
     GLsizei stride = 8*sizeof(GLfloat);
+    // GLsizei stride = 14*sizeof(GLfloat);
 
     //position
     glEnableVertexAttribArray(0);
@@ -129,9 +130,17 @@ void Realtime::initMesh(ScenePrimitive &primitive, const std::vector<GLfloat> &d
     glEnableVertexAttribArray(1);
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(3 * sizeof(GLfloat)));
 
-    //normals
+    //uvs
     glEnableVertexAttribArray(2);
     glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(6 * sizeof(GLfloat)));
+
+    // // TANGENTS
+    // glEnableVertexAttribArray(3);
+    // glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(8 * sizeof(GLfloat)));
+
+    // // BITANGENTS
+    // glEnableVertexAttribArray(4);
+    // glVertexAttribPointer(4, 3, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(11 * sizeof(GLfloat)));
 
     // ================== INSTANCE VBO SETUP
     int amount = primitive.instancer.amount;
@@ -148,7 +157,6 @@ void Realtime::initMesh(ScenePrimitive &primitive, const std::vector<GLfloat> &d
         }
         case SceneInstancer::InstancerType::RADIAL_INSTANCE: { // RADIAL VBO
             float radius = primitive.instancer.radius;
-            // float offset = primitive.instancer.offset;
             glm::vec3 transform_offset = primitive.instancer.offset;
             float scale_variation = primitive.instancer.scale_variation; // 0 to 1
             glm::vec3 rotation_variation = primitive.instancer.rotation_variation;
@@ -167,35 +175,23 @@ void Realtime::initMesh(ScenePrimitive &primitive, const std::vector<GLfloat> &d
                 float y = randNeg1to1() * transform_offset.y;
                 float z = cos(angle) * radius + randNeg1to1() * transform_offset.z;
                 model = glm::translate(model, glm::vec3(x, y, z));
-
-                // float scale = static_cast<float>((rand() % 20) / 100.0 + 0.05);
                 float scale = 1.f + 1.f * scale_variation * randNeg1to1();
                 model = glm::scale(model, glm::vec3(scale));
-                // float rotAngle = static_cast<float>((rand() % 360));
-                // model = glm::rotate(model, rotAngle, glm::vec3(0.4f, 0.6f, 0.8f));
                 float xAngle = randNeg1to1() * rotation_variation.x * (2 * std::numbers::pi);
                 float yAngle = randNeg1to1() * rotation_variation.y * (2 * std::numbers::pi);
                 float zAngle = randNeg1to1() * rotation_variation.z * (2 * std::numbers::pi);
                 model = glm::rotate(model, xAngle, glm::vec3(1.f, 0.f, 0.f)); // ROTATE X
                 model = glm::rotate(model, yAngle, glm::vec3(0.f, 1.f, 0.f)); // ROTATE Y
                 model = glm::rotate(model, zAngle, glm::vec3(0.f, 0.f, 1.f)); // ROTATE Z
-                // TODO: ROTATE AND SCALE
-                // float scale = static_cast<float>((rand() % 20) / 100.0 + 0.05);
-                // model = Camera::getScalingMatrix(x, y, z) * model;
-                // model = glm::scale(model, glm::vec3(scale));
-                // // 3. rotation: add random rotation around a (semi)randomly picked rotation axis vector
-                // float rotAngle = static_cast<float>((rand() % 360));
-                // model = glm::rotate(model, rotAngle, glm::vec3(0.4f, 0.6f, 0.8f));
-                // 4. now add to list of matrices
                 primitive.modelMatrices.push_back(model);
             }
 
-            std::cout << "RADIUS " << radius << std::endl;
-            std::cout << "RANDOMNESS " << randomness << std::endl;
-            std::cout << "MATRICES " << primitive.modelMatrices.size() << std::endl;
-            std::cout << "OFFSET " << transform_offset.x << "/" << transform_offset.y << "/" << transform_offset.z << std::endl;
-            std::cout << "SCALE " << scale_variation << std::endl;
-            std::cout << "ROTATION " << rotation_variation.x << "/" << rotation_variation.y << "/" << rotation_variation.z << std::endl;
+            // std::cout << "RADIUS " << radius << std::endl;
+            // std::cout << "RANDOMNESS " << randomness << std::endl;
+            // std::cout << "MATRICES " << primitive.modelMatrices.size() << std::endl;
+            // std::cout << "OFFSET " << transform_offset.x << "/" << transform_offset.y << "/" << transform_offset.z << std::endl;
+            // std::cout << "SCALE " << scale_variation << std::endl;
+            // std::cout << "ROTATION " << rotation_variation.x << "/" << rotation_variation.y << "/" << rotation_variation.z << std::endl;
 
             glGenBuffers(1, &primitive.instanceVBO);
             glBindBuffer(GL_ARRAY_BUFFER, primitive.instanceVBO);
@@ -408,6 +404,8 @@ void Realtime::timerEvent(QTimerEvent *event) {
     KeyHandler::updateCameraPos(this->camera, m_keyMap, deltaTime);
 
     update(); // asks for a PaintGL() call to occur
+
+    // std::cout << "FPS: " << 1.f / deltaTime << std::endl;
 }
 
 // DO NOT EDIT

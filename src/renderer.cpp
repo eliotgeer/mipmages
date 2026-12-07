@@ -61,66 +61,6 @@ void Renderer::renderScene(const RenderData& renderData, const GLuint m_shader,
 
 
     for (RenderShapeData shape : renderData.shapes){
-        // // bind vao
-        // glBindVertexArray(shape.primitive.vao);
-
-        // // send things to vert
-        // glUniformMatrix4fv(glGetUniformLocation(m_shader, "ctm"), 1, GL_FALSE, &shape.ctm[0][0]);
-        // glUniformMatrix4fv(glGetUniformLocation(m_shader, "inverse_ctm"), 1, GL_FALSE, &shape.inverse_ctm[0][0]);
-        // glUniformMatrix4fv(glGetUniformLocation(m_shader, "view"), 1, GL_FALSE, &view[0][0]);
-        // glUniformMatrix4fv(glGetUniformLocation(m_shader, "projection"), 1, GL_FALSE, &proj[0][0]);
-
-        // // send material to frag
-        // glUniform1f(glGetUniformLocation(m_shader, "ka"), renderData.globalData.ka);
-        // glUniform3fv(glGetUniformLocation(m_shader, "cAmbient"), 1, &glm::vec3(shape.primitive.material.cAmbient)[0]);
-
-        // glUniform1f(glGetUniformLocation(m_shader, "kd"), renderData.globalData.kd);
-        // glUniform3fv(glGetUniformLocation(m_shader, "cDiffuse"), 1, &glm::vec3(shape.primitive.material.cDiffuse)[0]);
-
-        // glUniform1f(glGetUniformLocation(m_shader, "ks"), renderData.globalData.ks);
-        // glUniform3fv(glGetUniformLocation(m_shader, "cSpecular"), 1, &glm::vec3(shape.primitive.material.cSpecular)[0]);
-        // glUniform1f(glGetUniformLocation(m_shader, "shininess"), shape.primitive.material.shininess);
-
-        // // send texture info to frag
-        // const SceneFileMap &texMap = shape.primitive.material.textureMap;
-        // if (texMap.isUsed && renderData.texture_cache.count(texMap.filename) && renderData.texture_cache.at(texMap.filename) != 0) {
-        //     glUniform1i(glGetUniformLocation(m_shader, "useTexture"), 1);
-        //     glUniform1f(glGetUniformLocation(m_shader, "repeatU"), texMap.repeatU);
-        //     glUniform1f(glGetUniformLocation(m_shader, "repeatV"), texMap.repeatV);
-        //     glUniform1f(glGetUniformLocation(m_shader, "blend"), shape.primitive.material.blend);
-
-        //     glActiveTexture(GL_TEXTURE0);
-        //     glBindTexture(GL_TEXTURE_2D, renderData.texture_cache.at(texMap.filename));
-
-        //     // send scrolling texture info to frag
-        //     if (shape.primitive.material.textureMap.scrolling){
-        //         glUniform1i(glGetUniformLocation(m_shader, "scrolling"), 1);
-        //         glUniform1f(glGetUniformLocation(m_shader, "stepU"), texMap.stepU);
-        //         glUniform1f(glGetUniformLocation(m_shader, "stepV"), texMap.stepV);
-        //         glUniform1f(glGetUniformLocation(m_shader, "time"), time);
-        //     } else {
-        //         glUniform1i(glGetUniformLocation(m_shader, "scrolling"), 0);
-        //     }
-        // } else {
-        //     glUniform1i(glGetUniformLocation(m_shader, "useTexture"), 0);
-        //     glActiveTexture(GL_TEXTURE0);
-        //     glBindTexture(GL_TEXTURE_2D, m_defaultTexture);
-        //     glUniform1i(glGetUniformLocation(m_shader, "scrolling"), 0);
-        // }
-
-        // // turn off backface culling if necessary
-        // (shape.primitive.doubleSided) ? glDisable(GL_CULL_FACE) : glEnable(GL_CULL_FACE);
-
-        // // draw
-        // glDrawArrays(GL_TRIANGLES, 0, shape.primitive.numVertices);
-
-
-
-
-
-
-
-
         int amount = shape.primitive.instancer.amount;
         // bind vao
         glBindVertexArray(shape.primitive.vao);

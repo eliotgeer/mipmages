@@ -1,7 +1,7 @@
 {
   "name": "root",
   "globalData": {
-    "ambientCoeff": 0.5,
+    "ambientCoeff": 0.15,
     "diffuseCoeff": 0.5,
     "specularCoeff": 0.5,
     "transparentCoeff": 0
@@ -14,32 +14,45 @@
   },
   "groups": [
     {
-      "translate": [0.0, 3.0, 0.0],
+      "translate": [0.0, 6.0, 0.0],
       "lights": [
         {
           "type": "point",
-          "color": [0.9, 0.2, 0.2],
-          "attenuationCoeff": [0.8, 0.2, 0]
+          "color": [0.2, 0.8, 1.0],
+          "attenuationCoeff": [1.0, 0.1, 0.0]
         }
       ]
     },
     {
-      "translate": [0.0, 2.0, 1.0],
+      "translate": [2.0, 6.0, 2.0],
       "lights": [
         {
-          "type": "point",
-          "color": [0.2, 0.9, 0.2],
-          "attenuationCoeff": [1, 0, 0]
+          "type": "spot",
+          "color": [1.0, 1.0, 1.0],
+          "direction": [-0.25, -1.0, -0.25],
+          "angle": 40.0,
+          "penumbra": 10.0,
+          "attenuationCoeff": [1.0, 0.1, 0.01]
         }
       ]
     },
     {
-      "translate": [0.0, 2.0, -1.0],
+      "translate": [0.0, 2.0, 0.0],
       "lights": [
         {
           "type": "point",
-          "color": [0.2, 0.2, 0.9],
-          "attenuationCoeff": [1, 0, 0]
+          "color": [0.6, 0.4, 0.0],
+          "attenuationCoeff": [0.8, 0.1, 0.0]
+        }
+      ]
+    },
+    {
+      "translate": [0.0, 1.0, 0.0],
+      "lights": [
+        {
+          "type": "point",
+          "color": [1.0, 1.0, 1.0],
+          "attenuationCoeff": [0.8, 0.5, 0.1]
         }
       ]
     },
@@ -52,7 +65,7 @@
               "type": "mesh",
               "meshFile": "meshes/plant_pine_tree_abstract.obj",
               "ambient": [0.5, 0.5, 0.5],
-              "specular": [0.0, 0.0, 0.0],
+              "specular": [0.1, 0.1, 0.1],
               "reflective": [0.0, 0.0, 0.0],
               "blend": 1.0,
               "textureFile": "textures/tree/plant_pine_tree_abstract_baseColor.png",
@@ -62,8 +75,8 @@
 	      "instancerRadius": 4.0,
 	      "instancerAmount": 30,
 	      "instancerRandomness" : 1.0,
-              "instancerOffset": [0.0, 0.0, 0.0],
-              "instancerScale": 0.0,
+              "instancerOffset": [0.2, 0.0, 0.2],
+              "instancerScale": 0.1,
               "instancerRotation": [0.0, 1.0, 0.0]
             }
           ]
@@ -75,7 +88,7 @@
               "type": "mesh",
               "meshFile": "meshes/plant_pine_tree_abstract.obj",
               "ambient": [0.5, 0.5, 0.5],
-              "specular": [0.0, 0.0, 0.0],
+              "specular": [0.1, 0.1, 0.1],
               "reflective": [0.0, 0.0, 0.0],
               "blend": 1.0,
               "textureFile": "textures/tree/plant_pine_tree_abstract_baseColor.png",
@@ -84,8 +97,8 @@
 	      "instancerType": "radial",
 	      "instancerRadius": 5.0,
 	      "instancerAmount": 80,
-	      "instancerRandomness" : 0.25,
-              "instancerOffset": [1.0, 0.0, 1.0],
+	      "instancerRandomness" : 0.5,
+              "instancerOffset": [1.5, 0.0, 1.5],
               "instancerScale": 1.0,
               "instancerRotation": [0.0, 1.0, 0.0]
             }
@@ -93,20 +106,21 @@
         },
         {
           "translate": [0.0, 0.5, 0.0],
+          "scale": [1.5, 1.5, 1.5],
           "primitives": [
             {
               "type": "mesh",
               "meshFile": "meshes/plant_pine_tree_abstract.obj",
               "ambient": [0.5, 0.5, 0.5],
-              "specular": [0.0, 0.0, 0.0],
+              "specular": [0.1, 0.1, 0.1],
               "reflective": [0.0, 0.0, 0.0],
               "blend": 1.0,
               "textureFile": "textures/tree/plant_pine_tree_abstract_baseColor.png",
               "textureU": 1.0,
               "textureV": 1.0,
 	      "instancerType": "radial",
-	      "instancerRadius": 6.0,
-	      "instancerAmount": 100,
+	      "instancerRadius": 4.0,
+	      "instancerAmount": 200,
 	      "instancerRandomness" : 0.5,
               "instancerOffset": [1.0, 0.0, 1.0],
               "instancerScale": 2.0,
@@ -115,19 +129,43 @@
           ]
         },
         {
+          "translate": [0.0, 0.75, 0.0],
+          "scale": [1.75, 1.75, 1.75],
+          "primitives": [
+            {
+              "type": "mesh",
+              "meshFile": "meshes/plant_pine_tree_abstract.obj",
+              "ambient": [0.5, 0.5, 0.5],
+              "specular": [0.1, 0.1, 0.1],
+              "reflective": [0.0, 0.0, 0.0],
+              "blend": 1.0,
+              "textureFile": "textures/tree/plant_pine_tree_abstract_baseColor.png",
+              "textureU": 1.0,
+              "textureV": 1.0,
+	      "instancerType": "radial",
+	      "instancerRadius": 6.0,
+	      "instancerAmount": 1000,
+	      "instancerRandomness" : 0.5,
+              "instancerOffset": [4.0, 0.0, 4.0],
+              "instancerScale": 1.5,
+              "instancerRotation": [0.0, 1.0, 0.0]
+            }
+          ]
+        },
+        {
           "translate": [0.0, 0.0, 0.0],
-          "scale": [14.0, 0.1, 14.0],
+          "scale": [30.0, 0.1, 30.0],
           "primitives": [
             {
               "type": "cylinder",
               "ambient": [0.5, 0.5, 0.5],
-              "specular": [0.0, 0.0, 0.0],
+              "specular": [0.1, 0.1, 0.1],
               "reflective": [0.0, 0.0, 0.0],
               "blend": 1.0,
               "textureFile": "textures/grass/Material_baseColor",
-              "textureU": 8.0,
-              "textureV": 8.0,
-              "doubleSided": true
+              "textureU": 20.0,
+              "textureV": 20.0,
+              "doubleSided": false
             }
           ]
         },
@@ -136,9 +174,9 @@
           "scale": [0.015, 0.1, 0.015],
           "primitives": [
             {
-              "type": "cone",
-              "ambient": [0.2, 0.5, 0.1],
-              "specular": [0.05, 0.1, 0.05],
+              "type": "quad",
+              "ambient": [0.0, 1.0, 0.1],
+              "specular": [0.0, 0.1, 0.0],
               "reflective": [0.0, 0.0, 0.0],
               "doubleSided": true,
               "instancerType": "radial",
@@ -153,7 +191,7 @@
         },
         {
           "translate": [0.0, 0.0, 0.0],
-          "scale": [50.0, 50.0, 50.0],
+          "scale": [75.0, 75.0, 75.0],
           "primitives": [
             {
               "type": "sphere",

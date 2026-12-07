@@ -76,6 +76,17 @@ void SceneParser::parse_dfs(SceneNode &graph, RenderData &renderData, glm::mat4 
             }
         }
 
+        // read image file for normal map
+        if (shape.primitive.material.normalMap.isUsed){
+            auto casched_file = texture_cache.find(shape.primitive.material.normalMap.filename);
+            if (casched_file == texture_cache.end()){ // image not in casche
+
+                texture_cache[shape.primitive.material.normalMap.filename] =
+                    SceneParser::loadTexture(shape.primitive.material.normalMap.filename);
+
+            }
+        }
+
         //for meshes
         if (shape.primitive.type == PrimitiveType::PRIMITIVE_MESH){
             shape.primitive.meshfile = primitive->meshfile;
