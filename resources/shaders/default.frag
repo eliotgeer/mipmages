@@ -61,9 +61,9 @@ void main() {
    // NORMAL MAP
    if (useNormalMap) {
        N = texture(normSampler, w_uvs * vec2(repeatNormU, repeatNormV)).rgb * 2.0 - 1.0;
-       N = normalize(TBN * w_normal);
+       N = normalize(TBN * N);
    } else {
-      N = normalize(w_normal);
+       N = normalize(w_normal);
    }
 
    // vec3 N = normalize(w_normal);

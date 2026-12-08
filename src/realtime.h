@@ -113,4 +113,5 @@ private:
     bool m_casting = false;             // true while the cast is playing
     float m_castFrame = 0.0f;           // how far into the cast i am, counted in frames
 
+    const int STRIDE_SIZE = 14;
 };

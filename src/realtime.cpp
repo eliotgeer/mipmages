@@ -117,7 +117,8 @@ void Realtime::initializeGL() {
 
 // called when new scene is loaded in
 void Realtime::initMesh(ScenePrimitive &primitive, const std::vector<GLfloat> &data){
-    primitive.numVertices = data.size() / 8; // Change 6 to 8 for uvs
+    // primitive.numVertices = data.size() / 8; // Change 6 to 8 for uvs
+    primitive.numVertices = data.size() / STRIDE_SIZE; // 14 FOR TANGENT BITANGENT
     // ================== Vertex Buffer Objects
 
     // generate/bind vbo
@@ -134,7 +135,7 @@ void Realtime::initMesh(ScenePrimitive &primitive, const std::vector<GLfloat> &d
     glBindVertexArray(primitive.vao);
 
     // GLsizei stride = 8*sizeof(GLfloat);
-    GLsizei stride = 14*sizeof(GLfloat);
+    GLsizei stride = STRIDE_SIZE*sizeof(GLfloat);
 
     //position
     glEnableVertexAttribArray(0);
@@ -222,7 +223,8 @@ void Realtime::initMesh(ScenePrimitive &primitive, const std::vector<GLfloat> &d
 
 // called whenever vbo data needs to update, but number of vbos does not change
 void Realtime::updateMesh(ScenePrimitive &primitive, const std::vector<GLfloat> &data){
-    primitive.numVertices = data.size() / 8;
+    // primitive.numVertices = data.size() / 8;
+    primitive.numVertices = data.size() / STRIDE_SIZE; // 14 FOR TANGENT BITANGENT
 
     glBindBuffer(GL_ARRAY_BUFFER, primitive.vbo); // Task 6
     glBufferData(GL_ARRAY_BUFFER, sizeof(GLfloat) * data.size(), data.data(), GL_STATIC_DRAW); // Task 9
