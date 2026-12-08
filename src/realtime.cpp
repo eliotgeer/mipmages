@@ -547,12 +547,15 @@ void Realtime::mouseMoveEvent(QMouseEvent *event) {
         int deltaY = posY - m_prev_mouse_pos.y;
         m_prev_mouse_pos = glm::vec2(posX, posY);
 
-        // Use deltaX and deltaY here to rotate
-        if (std::abs(deltaX) > 0 || std::abs(deltaY) > 0){
-            KeyHandler::updateCameraRot(this->camera, deltaX, deltaY);
-        }
+        m_deltaX += deltaX;
+        m_deltaY += deltaY;
 
-        update(); // asks for a PaintGL() call to occur
+        // // Use deltaX and deltaY here to rotate
+        // if (std::abs(deltaX) > 0 || std::abs(deltaY) > 0){
+        //     KeyHandler::updateCameraRot(this->camera, deltaX, deltaY);
+        // }
+
+        // update(); // asks for a PaintGL() call to occur
     }
 }
 
@@ -564,6 +567,13 @@ void Realtime::timerEvent(QTimerEvent *event) {
 
     // Use deltaTime and m_keyMap here to move around
     KeyHandler::updateCameraPos(this->camera, m_keyMap, deltaTime);
+
+    // Use deltaX and deltaY here to rotate
+    if (std::abs(m_deltaX) > 0 || std::abs(m_deltaY) > 0){
+        KeyHandler::updateCameraRot(this->camera, m_deltaX, m_deltaY);
+        m_deltaX = 0;
+        m_deltaY = 0;
+    }
 
     // WALKING: the arrow keys move the character, and its animation plays while one is held
     if (!m_animations.empty()) {
@@ -614,7 +624,7 @@ void Realtime::timerEvent(QTimerEvent *event) {
 
     update(); // asks for a PaintGL() call to occur
 
-    // std::cout << "FPS: " << 1.f / deltaTime << std::endl;
+    std::cout << "FPS: " << 1.f / deltaTime << std::endl;
 }
 // DO NOT EDIT
 void Realtime::saveViewportImage(std::string filePath) {

@@ -59,53 +59,7 @@
     {
       "groups": [
         {
-          "translate": [0.0, 0.5, 0.0],
-          "primitives": [
-            {
-              "type": "mesh",
-              "meshFile": "meshes/plant_pine_tree_abstract.obj",
-              "ambient": [0.5, 0.5, 0.5],
-              "specular": [0.1, 0.1, 0.1],
-              "reflective": [0.0, 0.0, 0.0],
-              "blend": 1.0,
-              "textureFile": "textures/tree/plant_pine_tree_abstract_baseColor.png",
-              "textureU": 1.0,
-              "textureV": 1.0,
-	      "instancerType": "radial",
-	      "instancerRadius": 4.0,
-	      "instancerAmount": 30,
-	      "instancerRandomness" : 1.0,
-              "instancerOffset": [0.2, 0.0, 0.2],
-              "instancerScale": 0.1,
-              "instancerRotation": [0.0, 1.0, 0.0]
-            }
-          ]
-        },
-        {
-          "translate": [0.0, 0.5, 0.0],
-          "primitives": [
-            {
-              "type": "mesh",
-              "meshFile": "meshes/plant_pine_tree_abstract.obj",
-              "ambient": [0.5, 0.5, 0.5],
-              "specular": [0.1, 0.1, 0.1],
-              "reflective": [0.0, 0.0, 0.0],
-              "blend": 1.0,
-              "textureFile": "textures/tree/plant_pine_tree_abstract_baseColor.png",
-              "textureU": 1.0,
-              "textureV": 1.0,
-	      "instancerType": "radial",
-	      "instancerRadius": 5.0,
-	      "instancerAmount": 80,
-	      "instancerRandomness" : 0.5,
-              "instancerOffset": [1.5, 0.0, 1.5],
-              "instancerScale": 1.0,
-              "instancerRotation": [0.0, 1.0, 0.0]
-            }
-          ]
-        },
-        {
-          "translate": [0.0, 0.5, 0.0],
+          "translate": [0.0, 0.75, 0.0],
           "scale": [1.5, 1.5, 1.5],
           "primitives": [
             {
@@ -118,9 +72,66 @@
               "textureFile": "textures/tree/plant_pine_tree_abstract_baseColor.png",
               "textureU": 1.0,
               "textureV": 1.0,
+              "normalMapFile": "textures/tree/plant_pine_tree_abstract_normal.png",
+              "normalMapU": 1.0,
+              "normalMapV": 1.0,
+	      "instancerType": "radial",
+	      "instancerRadius": 2.0,
+	      "instancerAmount": 20,
+	      "instancerRandomness" : 1.0,
+              "instancerOffset": [0.2, 0.0, 0.2],
+              "instancerScale": 0.1,
+              "instancerRotation": [0.0, 1.0, 0.0]
+            }
+          ]
+        },
+        {
+          "translate": [0.0, 0.75, 0.0],
+          "scale": [1.5, 1.5, 1.5],
+          "primitives": [
+            {
+              "type": "mesh",
+              "meshFile": "meshes/plant_pine_tree_abstract.obj",
+              "ambient": [0.5, 0.5, 0.5],
+              "specular": [0.1, 0.1, 0.1],
+              "reflective": [0.0, 0.0, 0.0],
+              "blend": 1.0,
+              "textureFile": "textures/tree/plant_pine_tree_abstract_baseColor.png",
+              "textureU": 1.0,
+              "textureV": 1.0,
+              "normalMapFile": "textures/tree/plant_pine_tree_abstract_normal.png",
+              "normalMapU": 1.0,
+              "normalMapV": 1.0,
+	      "instancerType": "radial",
+	      "instancerRadius": 3.0,
+	      "instancerAmount": 60,
+	      "instancerRandomness" : 0.5,
+              "instancerOffset": [1.5, 0.0, 1.5],
+              "instancerScale": 1.0,
+              "instancerRotation": [0.0, 1.0, 0.0]
+            }
+          ]
+        },
+        {
+          "translate": [0.0, 1.0, 0.0],
+          "scale": [2.0, 2.0, 2.0],
+          "primitives": [
+            {
+              "type": "mesh",
+              "meshFile": "meshes/plant_pine_tree_abstract.obj",
+              "ambient": [0.5, 0.5, 0.5],
+              "specular": [0.1, 0.1, 0.1],
+              "reflective": [0.0, 0.0, 0.0],
+              "blend": 1.0,
+              "textureFile": "textures/tree/plant_pine_tree_abstract_baseColor.png",
+              "textureU": 1.0,
+              "textureV": 1.0,
+              "normalMapFile": "textures/tree/plant_pine_tree_abstract_normal.png",
+              "normalMapU": 1.0,
+              "normalMapV": 1.0,
 	      "instancerType": "radial",
 	      "instancerRadius": 4.0,
-	      "instancerAmount": 200,
+	      "instancerAmount": 100,
 	      "instancerRandomness" : 0.5,
               "instancerOffset": [1.0, 0.0, 1.0],
               "instancerScale": 2.0,
@@ -142,9 +153,12 @@
               "textureFile": "textures/tree/plant_pine_tree_abstract_baseColor.png",
               "textureU": 1.0,
               "textureV": 1.0,
+              "normalMapFile": "textures/tree/plant_pine_tree_abstract_normal.png",
+              "normalMapU": 1.0,
+              "normalMapV": 1.0,
 	      "instancerType": "radial",
-	      "instancerRadius": 6.0,
-	      "instancerAmount": 1000,
+	      "instancerRadius": 5.0,
+	      "instancerAmount": 400,
 	      "instancerRandomness" : 0.5,
               "instancerOffset": [4.0, 0.0, 4.0],
               "instancerScale": 1.5,
@@ -154,7 +168,7 @@
         },
         {
           "translate": [0.0, 0.0, 0.0],
-          "scale": [30.0, 0.1, 30.0],
+          "scale": [50.0, 0.1, 50.0],
           "primitives": [
             {
               "type": "cylinder",
@@ -165,7 +179,37 @@
               "textureFile": "textures/grass/Material_baseColor",
               "textureU": 20.0,
               "textureV": 20.0,
+              "normalMapFile": "textures/grass/Material_normal.png",
+              "normalMapU": 35.0,
+              "normalMapV": 35.0,
               "doubleSided": false
+            }
+          ]
+        },
+        {
+          "translate": [0.0, 0.0, 0.0],
+          "scale": [15.0, 5.0, 15.0],
+          "primitives": [
+            {
+              "type": "sphere",
+              "ambient": [0.5, 0.5, 0.5],
+              "specular": [0.1, 0.1, 0.1],
+              "reflective": [0.0, 0.0, 0.0],
+              "blend": 1.0,
+              "textureFile": "textures/grass/Material_baseColor",
+              "textureU": 20.0,
+              "textureV": 20.0,
+              "normalMapFile": "textures/grass/Material_normal.png",
+              "normalMapU": 20.0,
+              "normalMapV": 20.0,
+              "doubleSided": false,
+              "instancerType": "radial",
+	      "instancerRadius": 2.0,
+	      "instancerAmount": 30,
+	      "instancerRandomness" : 1.0,
+              "instancerOffset": [0.25, 0.0, 0.25],
+              "instancerScale": 0.5,
+              "instancerRotation": [0.0, 0.0, 0.0]
             }
           ]
         },
@@ -181,7 +225,7 @@
               "doubleSided": true,
               "instancerType": "radial",
 	      "instancerRadius": 215.0,
-	      "instancerAmount": 20000,
+	      "instancerAmount": 10000,
 	      "instancerRandomness" : 1.0,
               "instancerOffset": [165.0, 0.1, 165.0],
               "instancerScale": 0.5,

@@ -58,6 +58,7 @@ void KeyHandler::updateCameraRot(Camera &camera, int deltaX, int deltaY){
 
     float sensitivity = 0.003f; // necessary to keep the rotation from freakingwwwwwwwwsssswzaqZZxZxZwwwwwwaz out
     // to any TAs reading this I accidentally keysmashed while debugging on that last comment but I'm leaving it in because it's funny
+    sensitivity = 0.004f;
 
     float yaw = -deltaX * sensitivity;
     float pitch = -deltaY * sensitivity;

@@ -13,6 +13,8 @@ MipmageScene::MipmageScene(Realtime *realtime) {
 
     // SETTINGS
     settings.farPlane = 100;
+    settings.shapeParameter2 = 25;
+    realtime->settingsChanged();
 
     // TODO: CREATE WIZARD
 }
