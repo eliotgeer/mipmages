@@ -9,6 +9,7 @@ public:
     MipmageScene(Realtime *realtime);
 
     std::string m_sceneFilePath;
+    std::string m_wizardFilePath;
     Realtime *m_realtime;
 private:
 

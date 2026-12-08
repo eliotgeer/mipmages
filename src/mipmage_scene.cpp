@@ -6,8 +6,10 @@ MipmageScene::MipmageScene(Realtime *realtime) {
     // TODO: CREATE SCENE ON PROGRAM START`
     m_realtime = realtime;
 
-    // LOAD SCENE
     m_sceneFilePath = "scenefiles/mipmages/final_scene/mipmage_scene_water.json";
+    m_wizardFilePath = "scenefiles/mipmages/animation/wizard.skin";
+
+    // LOAD SCENE
     settings.sceneFilePath = m_sceneFilePath;
     realtime->sceneChanged();
 
@@ -18,4 +20,6 @@ MipmageScene::MipmageScene(Realtime *realtime) {
     realtime->settingsChanged();
 
     // TODO: CREATE WIZARD
+    settings.sceneFilePath = m_wizardFilePath;
+    realtime->sceneChanged();
 }

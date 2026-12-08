@@ -112,10 +112,12 @@ void Realtime::initializeGL() {
     // reserve GL ids for the skinned character's mesh (empty until a .skin file is loaded)
     glGenBuffers(1, &m_skin_vbo);    glGenVertexArrays(1, &m_skin_vao);
 
+    m_skin_shader = ShaderLoader::createShaderProgram(":/resources/shaders/skin.vert", ":/resources/shaders/skin.frag");
+
     // CREATE MIPMAGE SCENE
     MipmageScene scene = MipmageScene(this);
     // the skinned character has its own shaders
-    m_skin_shader = ShaderLoader::createShaderProgram(":/resources/shaders/skin.vert", ":/resources/shaders/skin.frag");
+    // m_skin_shader = ShaderLoader::createShaderProgram(":/resources/shaders/skin.vert", ":/resources/shaders/skin.frag");
 }
 
 // called when new scene is loaded in
