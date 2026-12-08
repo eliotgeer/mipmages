@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <numbers>
 #include "glm/gtx/transform.hpp"
+#include "mipmage_scene.h"
 #include "settings.h"
 #include "utils/portal.h"
 
@@ -109,6 +110,9 @@ void Realtime::initializeGL() {
 
     // reserve GL ids for the skinned character's mesh (empty until a .skin file is loaded)
     glGenBuffers(1, &m_skin_vbo);    glGenVertexArrays(1, &m_skin_vao);
+
+    // CREATE MIPMAGE SCENE
+    MipmageScene scene = MipmageScene(this);
 }
 
 // called when new scene is loaded in
@@ -316,6 +320,7 @@ void Realtime::sceneChanged() {
 
     // a .skin file is a character, not a scene, so it goes to my character loader instead of the scene parser
     std::string chosen = settings.sceneFilePath;
+    std::cout << chosen << std::endl;
     if (chosen.size() >= 5 && chosen.substr(chosen.size() - 5) == ".skin") {
         loadCharacter(chosen);
         update();

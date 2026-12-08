@@ -1,5 +1,18 @@
 #include "mipmage_scene.h"
+#include "realtime.h"
+#include "settings.h"
 
-mipmage_scene::mipmage_scene() {
+MipmageScene::MipmageScene(Realtime *realtime) {
     // TODO: CREATE SCENE ON PROGRAM START`
+    m_realtime = realtime;
+
+    // LOAD SCENE
+    m_sceneFilePath = "scenefiles/mipmages/final_scene/mipmage_scene.json";
+    settings.sceneFilePath = m_sceneFilePath;
+    realtime->sceneChanged();
+
+    // SETTINGS
+    settings.farPlane = 100;
+
+    // TODO: CREATE WIZARD
 }
