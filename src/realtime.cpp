@@ -173,7 +173,7 @@ void Realtime::initMesh(ScenePrimitive &primitive, const std::vector<GLfloat> &d
         case SceneInstancer::InstancerType::RADIAL_INSTANCE: { // RADIAL VBO
             float radius = primitive.instancer.radius;
             glm::vec3 transform_offset = primitive.instancer.offset;
-            float scale_variation = primitive.instancer.scale_variation; // 0 to 1
+            glm::vec3 scale_variation = primitive.instancer.scale_variation;
             glm::vec3 rotation_variation = primitive.instancer.rotation_variation;
             float randomness = primitive.instancer.randomness;
             auto rand0to1 = [randomness]() -> float{
@@ -190,8 +190,11 @@ void Realtime::initMesh(ScenePrimitive &primitive, const std::vector<GLfloat> &d
                 float y = randNeg1to1() * transform_offset.y;
                 float z = cos(angle) * radius + randNeg1to1() * transform_offset.z;
                 model = glm::translate(model, glm::vec3(x, y, z));
-                float scale = 1.f + 1.f * scale_variation * randNeg1to1();
-                model = glm::scale(model, glm::vec3(scale));
+                // float scale = 1.f + 1.f * scale_variation * randNeg1to1();
+                float xScale = 1.f + 1.f * scale_variation.x * rand0to1();
+                float yScale = 1.f + 1.f * scale_variation.y * rand0to1();
+                float zScale = 1.f + 1.f * scale_variation.z * rand0to1();
+                model = glm::scale(model, glm::vec3(xScale, yScale, zScale));
                 float xAngle = randNeg1to1() * rotation_variation.x * (2 * std::numbers::pi);
                 float yAngle = randNeg1to1() * rotation_variation.y * (2 * std::numbers::pi);
                 float zAngle = randNeg1to1() * rotation_variation.z * (2 * std::numbers::pi);
@@ -624,7 +627,7 @@ void Realtime::timerEvent(QTimerEvent *event) {
 
     update(); // asks for a PaintGL() call to occur
 
-    std::cout << "FPS: " << 1.f / deltaTime << std::endl;
+    // std::cout << "FPS: " << 1.f / deltaTime << std::endl;
 }
 // DO NOT EDIT
 void Realtime::saveViewportImage(std::string filePath) {

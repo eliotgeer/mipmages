@@ -80,14 +80,14 @@
 	      "instancerAmount": 20,
 	      "instancerRandomness" : 1.0,
               "instancerOffset": [0.2, 0.0, 0.2],
-              "instancerScale": 0.1,
+              "instancerScale": [0.0, 0.25, 0.0],
               "instancerRotation": [0.0, 1.0, 0.0]
             }
           ]
         },
         {
           "translate": [0.0, 0.75, 0.0],
-          "scale": [1.5, 1.5, 1.5],
+          "scale": [1.5, 2.0, 1.5],
           "primitives": [
             {
               "type": "mesh",
@@ -107,14 +107,14 @@
 	      "instancerAmount": 60,
 	      "instancerRandomness" : 0.5,
               "instancerOffset": [1.5, 0.0, 1.5],
-              "instancerScale": 1.0,
+              "instancerScale": [0.0, 1.0, 0.0],
               "instancerRotation": [0.0, 1.0, 0.0]
             }
           ]
         },
         {
           "translate": [0.0, 1.0, 0.0],
-          "scale": [2.0, 2.0, 2.0],
+          "scale": [2.0, 2.5, 2.0],
           "primitives": [
             {
               "type": "mesh",
@@ -130,18 +130,18 @@
               "normalMapU": 1.0,
               "normalMapV": 1.0,
 	      "instancerType": "radial",
-	      "instancerRadius": 4.0,
-	      "instancerAmount": 100,
+	      "instancerRadius": 3.25,
+	      "instancerAmount": 200,
 	      "instancerRandomness" : 0.5,
-              "instancerOffset": [1.0, 0.0, 1.0],
-              "instancerScale": 2.0,
+              "instancerOffset": [1.5, 0.0, 1.5],
+              "instancerScale": [0.25, 1.0, 0.25],
               "instancerRotation": [0.0, 1.0, 0.0]
             }
           ]
         },
         {
-          "translate": [0.0, 0.75, 0.0],
-          "scale": [1.75, 1.75, 1.75],
+          "translate": [0.0, 1.25, 0.0],
+          "scale": [1.75, 2.0, 1.75],
           "primitives": [
             {
               "type": "mesh",
@@ -157,11 +157,11 @@
               "normalMapU": 1.0,
               "normalMapV": 1.0,
 	      "instancerType": "radial",
-	      "instancerRadius": 5.0,
-	      "instancerAmount": 400,
+	      "instancerRadius": 7.5,
+	      "instancerAmount": 600,
 	      "instancerRandomness" : 0.5,
-              "instancerOffset": [4.0, 0.0, 4.0],
-              "instancerScale": 1.5,
+              "instancerOffset": [7.0, 0.5, 7.0],
+              "instancerScale": [0.5, 1.5, 0.5],
               "instancerRotation": [0.0, 1.0, 0.0]
             }
           ]
@@ -187,8 +187,8 @@
           ]
         },
         {
-          "translate": [0.0, 0.0, 0.0],
-          "scale": [15.0, 5.0, 15.0],
+          "translate": [0.0, -2.5, 0.0],
+          "scale": [15.0, 10.0, 15.0],
           "primitives": [
             {
               "type": "sphere",
@@ -204,31 +204,31 @@
               "normalMapV": 20.0,
               "doubleSided": false,
               "instancerType": "radial",
-	      "instancerRadius": 2.0,
-	      "instancerAmount": 30,
-	      "instancerRandomness" : 1.0,
+	      "instancerRadius": 1.75,
+	      "instancerAmount": 20,
+	      "instancerRandomness" : 0.5,
               "instancerOffset": [0.25, 0.0, 0.25],
-              "instancerScale": 0.5,
+              "instancerScale": [0.1, 1.0, 0.1],
               "instancerRotation": [0.0, 0.0, 0.0]
             }
           ]
         },
         {
           "translate": [0.0, 0.05, 0.0],
-          "scale": [0.015, 0.1, 0.015],
+          "scale": [0.015, 0.05, 0.015],
           "primitives": [
             {
               "type": "quad",
-              "ambient": [0.0, 1.0, 0.1],
-              "specular": [0.0, 0.1, 0.0],
+              "ambient": [0.0, 1.0, 0.0],
+              "specular": [0.1, 0.5, 0.1],
               "reflective": [0.0, 0.0, 0.0],
               "doubleSided": true,
               "instancerType": "radial",
-	      "instancerRadius": 215.0,
-	      "instancerAmount": 10000,
+	      "instancerRadius": 200.0,
+	      "instancerAmount": 40000,
 	      "instancerRandomness" : 1.0,
-              "instancerOffset": [165.0, 0.1, 165.0],
-              "instancerScale": 0.5,
+              "instancerOffset": [175.0, 0.1, 175.0],
+              "instancerScale": [0.5, 4.0, 0.5],
               "instancerRotation": [1.0, 1.0, 1.0]
             }
           ]
