@@ -88,6 +88,8 @@ qt6_add_resources(${PROJECT_NAME} "Resources"
         resources/shaders/default.vert
         resources/shaders/portal.frag
         resources/shaders/portal.vert
+        resources/shaders/skin.frag
+        resources/shaders/skin.vert
 )
 
 # GLEW: this provides support for Windows (including 64-bit)

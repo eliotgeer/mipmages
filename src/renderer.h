@@ -6,6 +6,7 @@
 // what the renderer needs to draw the skinned character (the wizard):
 // its mesh on the gpu, its texture and one skin matrix per joint
 struct SkinnedCharacter {
+    GLuint shader = 0;
     GLuint vao = 0;
     int vertexCount = 0;
     GLuint texture = 0;
@@ -32,9 +33,9 @@ public:
 
 private:
     // draws the skinned character with the same shader as the shapes, called at the end of renderScene
-    void renderCharacter(const RenderData& renderData, const GLuint m_shader,
+    void renderCharacter(const RenderData& renderData,
                          const glm::mat4& view, const glm::mat4& proj,
-                         const SkinnedCharacter& character);
+                         const glm::vec4& clipPlane, const SkinnedCharacter& character);
 
     // 1x1 white texture kept bound on unit 0 when a shape has no texture,
     // so the sampler never points at texture 0 (which macOS flags as unloadable)

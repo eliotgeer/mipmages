@@ -88,6 +88,8 @@ private:
     GLuint m_skin_vbo;    GLuint m_skin_vao;    int m_skin_count = 0;
     GLuint m_skin_texture = 0;                          // the character's image on the gpu
 
+    GLuint m_skin_shader;                               // the character's own shader program (skin.vert + skin.frag)
+
     void uploadSkinData(const std::vector<SkinVertex>& data);
 
     // CHARACTER (a rigged mesh loaded from a .skin file)
