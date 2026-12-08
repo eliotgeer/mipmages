@@ -16,6 +16,7 @@ public:
                                              const ScenePortal &enter, const ScenePortal &exit,
                                              int depth);
     static glm::vec4 clipPlane(const ScenePortal &exit, float offset = 1e-3f);
+    static RenderShapeData makePortal(glm::vec3 translation, float angle, glm::vec3 rotation, glm::vec3 scale, int id);
 };
 
 #endif // PORTAL_H

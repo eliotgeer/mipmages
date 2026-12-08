@@ -598,6 +598,51 @@ void Realtime::timerEvent(QTimerEvent *event) {
         if (m_keyMap[Qt::Key_P] && !m_casting) {
             m_casting = true;
             m_castFrame = 0.0f;
+
+            // spawn a portal
+            // which way the wizard faces, flat on the ground (angle 0 = +z, same as poseCharacter)
+            glm::vec3 facing(std::sin(m_characterAngle), 0.0f, std::cos(m_characterAngle));
+
+            const float castDistance = 2.0f;  // how far in front of the wizard the portal appears
+            const float portalWidth  = 1.5f;
+            const float portalHeight = 2.5f;
+
+            // in front of the wizard, raised by half its height so the bottom edge sits on his ground level
+            // (the quad is centered on its origin)
+            glm::vec3 translate = m_characterPos + facing * castDistance + glm::vec3(0.0f, portalHeight / 2.0f, 0.0f);
+            // the quad faces +z; turning it by the wizard's angle + 180 degrees makes its front face back toward him
+            float angle = m_characterAngle + glm::pi<float>();
+            glm::vec3 rotate(0.0f, 1.0f, 0.0f);
+            // z scale must stay nonzero: makePortal normalizes the local z axis to get the portal normal
+            glm::vec3 scale(portalWidth, portalHeight, 1.0f);
+            int id;
+            (renderData.portals.empty()) ? id = 0 : id = 1;
+
+            RenderShapeData new_portal = Portal::makePortal(translate, angle, rotate, scale, id);
+            // need to find a way to link it to the last portal without a linked id
+            // hardcode to 2 for now, but maybe we could do arbitrary portals later
+            bool placed = false;
+            if (renderData.portals.empty()){
+                new_portal.primitive.portal.linkedTo = -1; // not linked, render failure mode
+                placed = true;
+            } else if (renderData.portals.size() == 1){
+                renderData.portals.at(0).primitive.portal.linkedTo = 1; // link to newly created portal
+                new_portal.primitive.portal.linkedTo = 0; // link to first portal created
+                placed = true;
+            }
+
+            if (placed) {
+                // GL setup that sceneChanged() does for portals from the scenefile: a quad mesh and two FBOs.
+                // timerEvent isn't inside paintGL, so the GL context has to be made current first
+                makeCurrent();
+                new_portal.primitive.type = PrimitiveType::PRIMITIVE_QUAD;
+                initMesh(new_portal.primitive, renderData.vbo_cashe[this->bufHandler.getMeshName(new_portal.primitive)]);
+                for (FBOHandler &target : new_portal.primitive.portal.targets){
+                    target.makeFBO(size().width() * m_devicePixelRatio, size().height() * m_devicePixelRatio);
+                }
+                doneCurrent();
+                renderData.portals.push_back(new_portal);
+            }
         }
         if (m_casting) {
             // forwards to the last frame and back again, so 2 times the length
