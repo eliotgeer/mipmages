@@ -16,25 +16,58 @@ void Sphere::makeTile(glm::vec3 topLeft,
     // Note: this function is very similar to the makeTile() function for Cube,
     //       but the normals are calculated in a different way!
 
-    insertVec3(this->m_vertexData, topLeft);
-    insertVec3(this->m_vertexData, glm::normalize(topLeft));
-    insertVec2(this->m_vertexData, getSphereUV(topLeft));
-    insertVec3(this->m_vertexData, bottomLeft);
-    insertVec3(this->m_vertexData, glm::normalize(bottomLeft));
-    insertVec2(this->m_vertexData, getSphereUV(bottomLeft));
-    insertVec3(this->m_vertexData, bottomRight);
-    insertVec3(this->m_vertexData, glm::normalize(bottomRight));
-    insertVec2(this->m_vertexData, getSphereUV(bottomRight));
+    // insertVec3(this->m_vertexData, topLeft);
+    // insertVec3(this->m_vertexData, glm::normalize(topLeft));
+    // insertVec2(this->m_vertexData, getSphereUV(topLeft));
+    VertexPoint p1 = VertexPoint{
+        topLeft,
+        glm::normalize(topLeft),
+        getSphereUV(topLeft)
+    };
+    // insertVec3(this->m_vertexData, bottomLeft);
+    // insertVec3(this->m_vertexData, glm::normalize(bottomLeft));
+    // insertVec2(this->m_vertexData, getSphereUV(bottomLeft));
+    VertexPoint p2 = VertexPoint{
+        bottomLeft,
+        glm::normalize(bottomLeft),
+        getSphereUV(bottomLeft)
+    };
+    // insertVec3(this->m_vertexData, bottomRight);
+    // insertVec3(this->m_vertexData, glm::normalize(bottomRight));
+    // insertVec2(this->m_vertexData, getSphereUV(bottomRight));
+    VertexPoint p3 = VertexPoint{
+        bottomRight,
+        glm::normalize(bottomRight),
+        getSphereUV(bottomRight)
+    };
 
-    insertVec3(this->m_vertexData, topLeft);
-    insertVec3(this->m_vertexData, glm::normalize(topLeft));
-    insertVec2(this->m_vertexData, getSphereUV(topLeft));
-    insertVec3(this->m_vertexData, bottomRight);
-    insertVec3(this->m_vertexData, glm::normalize(bottomRight));
-    insertVec2(this->m_vertexData, getSphereUV(bottomRight));
-    insertVec3(this->m_vertexData, topRight);
-    insertVec3(this->m_vertexData, glm::normalize(topRight));
-    insertVec2(this->m_vertexData, getSphereUV(topRight));
+    // insertVec3(this->m_vertexData, topLeft);
+    // insertVec3(this->m_vertexData, glm::normalize(topLeft));
+    // insertVec2(this->m_vertexData, getSphereUV(topLeft));
+    VertexPoint p4 = VertexPoint{
+        topLeft,
+        glm::normalize(topLeft),
+        getSphereUV(topLeft)
+    };
+    // insertVec3(this->m_vertexData, bottomRight);
+    // insertVec3(this->m_vertexData, glm::normalize(bottomRight));
+    // insertVec2(this->m_vertexData, getSphereUV(bottomRight));
+    VertexPoint p5 = VertexPoint{
+        bottomRight,
+        glm::normalize(bottomRight),
+        getSphereUV(bottomRight)
+    };
+    // insertVec3(this->m_vertexData, topRight);
+    // insertVec3(this->m_vertexData, glm::normalize(topRight));
+    // insertVec2(this->m_vertexData, getSphereUV(topRight));
+    VertexPoint p6 = VertexPoint{
+        topRight,
+        glm::normalize(topRight),
+        getSphereUV(topRight)
+    };
+
+    calculateTriTangents(this->m_vertexData, &p1, &p2, &p3);
+    calculateTriTangents(this->m_vertexData, &p4, &p5, &p6);
 }
 
 void Sphere::makeWedge(float currentTheta, float nextTheta) {

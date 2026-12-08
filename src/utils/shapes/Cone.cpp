@@ -14,17 +14,34 @@ void Cone::updateParams(int param1, int param2) {
 void Cone::makeCapTile(glm::vec3 v1,
                        glm::vec3 v2,
                        glm::vec3 v3){
-    insertVec3(this->m_vertexData, v1);
-    insertVec3(this->m_vertexData, glm::vec3(0, -1, 0));
-    insertVec2(this->m_vertexData, getConeUV(v1));
+    // insertVec3(this->m_vertexData, v1);
+    // insertVec3(this->m_vertexData, glm::vec3(0, -1, 0));
+    // insertVec2(this->m_vertexData, getConeUV(v1));
+    VertexPoint p1 = VertexPoint{
+        v1,
+        glm::vec3(0, -1, 0),
+        getConeUV(v1)
+    };
 
-    insertVec3(this->m_vertexData, v2);
-    insertVec3(this->m_vertexData, glm::vec3(0, -1, 0));
-    insertVec2(this->m_vertexData, getConeUV(v2));
+    // insertVec3(this->m_vertexData, v2);
+    // insertVec3(this->m_vertexData, glm::vec3(0, -1, 0));
+    // insertVec2(this->m_vertexData, getConeUV(v2));
+    VertexPoint p2 = VertexPoint{
+        v2,
+        glm::vec3(0, -1, 0),
+        getConeUV(v2)
+    };
 
-    insertVec3(this->m_vertexData, v3);
-    insertVec3(this->m_vertexData, glm::vec3(0, -1, 0));
-    insertVec2(this->m_vertexData, getConeUV(v3));
+    // insertVec3(this->m_vertexData, v3);
+    // insertVec3(this->m_vertexData, glm::vec3(0, -1, 0));
+    // insertVec2(this->m_vertexData, getConeUV(v3));
+    VertexPoint p3 = VertexPoint{
+        v3,
+        glm::vec3(0, -1, 0),
+        getConeUV(v3)
+    };
+
+    calculateTriTangents(this->m_vertexData, &p1, &p2, &p3);
 
 }
 
@@ -61,29 +78,62 @@ void Cone::makeSlopeTile(glm::vec3 topLeft,
                       glm::vec3 bottomLeft,
                       glm::vec3 bottomRight,
                       glm::vec2 uvTL, glm::vec2 uvTR, glm::vec2 uvBL, glm::vec2 uvBR) {
-    insertVec3(this->m_vertexData, topLeft);
-    insertVec3(this->m_vertexData, calcNorm(topLeft));
-    insertVec2(this->m_vertexData, uvTL);
+    // insertVec3(this->m_vertexData, topLeft);
+    // insertVec3(this->m_vertexData, calcNorm(topLeft));
+    // insertVec2(this->m_vertexData, uvTL);
+    VertexPoint p1 = VertexPoint{
+        topLeft,
+        calcNorm(topLeft),
+        uvTL
+    };
 
-    insertVec3(this->m_vertexData, bottomRight);
-    insertVec3(this->m_vertexData, calcNorm(bottomRight));
-    insertVec2(this->m_vertexData, uvBR);
+    // insertVec3(this->m_vertexData, bottomRight);
+    // insertVec3(this->m_vertexData, calcNorm(bottomRight));
+    // insertVec2(this->m_vertexData, uvBR);
+    VertexPoint p2 = VertexPoint{
+        bottomRight,
+        calcNorm(bottomRight),
+        uvBR
+    };
 
-    insertVec3(this->m_vertexData, bottomLeft);
-    insertVec3(this->m_vertexData, calcNorm(bottomLeft));
-    insertVec2(this->m_vertexData, uvBL);
+    // insertVec3(this->m_vertexData, bottomLeft);
+    // insertVec3(this->m_vertexData, calcNorm(bottomLeft));
+    // insertVec2(this->m_vertexData, uvBL);
+    VertexPoint p3 = VertexPoint{
+        bottomLeft,
+        calcNorm(bottomLeft),
+        uvBL
+    };
 
-    insertVec3(this->m_vertexData, topLeft);
-    insertVec3(this->m_vertexData, calcNorm(topLeft));
-    insertVec2(this->m_vertexData, uvTL);
+    // insertVec3(this->m_vertexData, topLeft);
+    // insertVec3(this->m_vertexData, calcNorm(topLeft));
+    // insertVec2(this->m_vertexData, uvTL);
+    VertexPoint p4 = VertexPoint{
+        topLeft,
+        calcNorm(topLeft),
+        uvTL
+    };
 
-    insertVec3(this->m_vertexData, topRight);
-    insertVec3(this->m_vertexData, calcNorm(topRight));
-    insertVec2(this->m_vertexData, uvTR);
+    // insertVec3(this->m_vertexData, topRight);
+    // insertVec3(this->m_vertexData, calcNorm(topRight));
+    // insertVec2(this->m_vertexData, uvTR);
+    VertexPoint p5 = VertexPoint{
+        topRight,
+        calcNorm(topRight),
+        uvTR
+    };
 
-    insertVec3(this->m_vertexData, bottomRight);
-    insertVec3(this->m_vertexData, calcNorm(bottomRight));
-    insertVec2(this->m_vertexData, uvBR);
+    // insertVec3(this->m_vertexData, bottomRight);
+    // insertVec3(this->m_vertexData, calcNorm(bottomRight));
+    // insertVec2(this->m_vertexData, uvBR);
+    VertexPoint p6 = VertexPoint{
+        bottomRight,
+        calcNorm(bottomRight),
+        uvBR
+    };
+
+    calculateTriTangents(this->m_vertexData, &p1, &p2, &p3);
+    calculateTriTangents(this->m_vertexData, &p4, &p5, &p6);
 }
 
 void Cone::makeSlopeSlice(float currentTheta, float nextTheta){
@@ -123,17 +173,34 @@ void Cone::makeSlopeSlice(float currentTheta, float nextTheta){
             glm::vec2 uvBL(uLeft, v1);
             glm::vec2 uvBR(uRight, v1);
 
-            insertVec3(this->m_vertexData, tip);
-            insertVec3(this->m_vertexData, calcNorm(bl));
-            insertVec2(this->m_vertexData, uvTip);
+            // insertVec3(this->m_vertexData, tip);
+            // insertVec3(this->m_vertexData, calcNorm(bl));
+            // insertVec2(this->m_vertexData, uvTip);
+            VertexPoint p1 = VertexPoint{
+                tip,
+                calcNorm(bl),
+                uvTip
+            };
 
-            insertVec3(this->m_vertexData, br);
-            insertVec3(this->m_vertexData, calcNorm(br));
-            insertVec2(this->m_vertexData, uvBR);
+            // insertVec3(this->m_vertexData, br);
+            // insertVec3(this->m_vertexData, calcNorm(br));
+            // insertVec2(this->m_vertexData, uvBR);
+            VertexPoint p2 = VertexPoint{
+                br,
+                calcNorm(br),
+                uvBR
+            };
 
-            insertVec3(this->m_vertexData, bl);
-            insertVec3(this->m_vertexData, calcNorm(bl));
-            insertVec2(this->m_vertexData, uvBL);
+            // insertVec3(this->m_vertexData, bl);
+            // insertVec3(this->m_vertexData, calcNorm(bl));
+            // insertVec2(this->m_vertexData, uvBL);
+            VertexPoint p3 = VertexPoint{
+                bl,
+                calcNorm(bl),
+                uvBL
+            };
+
+            calculateTriTangents(this->m_vertexData, &p1, &p2, &p3);
         } else {
             glm::vec2 uvTL(uLeft, v0), uvTR(uRight, v0);
             glm::vec2 uvBL(uLeft, v1), uvBR(uRight, v1);

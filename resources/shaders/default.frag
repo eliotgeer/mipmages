@@ -18,6 +18,7 @@ struct Light {
 in vec3 w_pos;
 in vec3 w_normal;
 in vec2 w_uvs;
+in mat3 TBN;
 
 out vec4 fragColor;
 
@@ -39,6 +40,11 @@ uniform float repeatV;
 uniform float blend;
 uniform bool textureAmbient; // true = the ambient light also takes its color from the texture (the skinned character uses this)
 
+uniform sampler2D normSampler;
+uniform bool useNormalMap;
+uniform float repeatNormU;
+uniform float repeatNormV;
+
 uniform bool scrolling;
 uniform float stepU; // pixels to move horizontally per second (or per frame if fps > 0)
 uniform float stepV; // pixels to move vertically per second (or per frame if fps > 0)
@@ -49,7 +55,18 @@ uniform int numLights;
 uniform Light lights[MAX_LIGHTS];
 
 void main() {
-   vec3 N = normalize(w_normal);
+
+   vec3 N;
+
+   // NORMAL MAP
+   if (useNormalMap) {
+       N = texture(normSampler, w_uvs * vec2(repeatNormU, repeatNormV)).rgb * 2.0 - 1.0;
+       N = normalize(TBN * N);
+   } else {
+       N = normalize(w_normal);
+   }
+
+   // vec3 N = normalize(w_normal);
    vec3 dirToCam = normalize(vec3(camera_pos) - w_pos);
 
    // ambient

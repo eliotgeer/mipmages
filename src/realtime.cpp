@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <numbers>
 #include "glm/gtx/transform.hpp"
+#include "mipmage_scene.h"
 #include "settings.h"
 #include "utils/portal.h"
 
@@ -111,13 +112,16 @@ void Realtime::initializeGL() {
     // reserve GL ids for the skinned character's mesh (empty until a .skin file is loaded)
     glGenBuffers(1, &m_skin_vbo);    glGenVertexArrays(1, &m_skin_vao);
 
+    // CREATE MIPMAGE SCENE
+    MipmageScene scene = MipmageScene(this);
     // the skinned character has its own shaders
     m_skin_shader = ShaderLoader::createShaderProgram(":/resources/shaders/skin.vert", ":/resources/shaders/skin.frag");
 }
 
 // called when new scene is loaded in
 void Realtime::initMesh(ScenePrimitive &primitive, const std::vector<GLfloat> &data){
-    primitive.numVertices = data.size() / 8; // Change 6 to 8 for uvs
+    // primitive.numVertices = data.size() / 8; // Change 6 to 8 for uvs
+    primitive.numVertices = data.size() / STRIDE_SIZE; // 14 FOR TANGENT BITANGENT
     // ================== Vertex Buffer Objects
 
     // generate/bind vbo
@@ -133,8 +137,8 @@ void Realtime::initMesh(ScenePrimitive &primitive, const std::vector<GLfloat> &d
     glGenVertexArrays(1, &primitive.vao);
     glBindVertexArray(primitive.vao);
 
-    GLsizei stride = 8*sizeof(GLfloat);
-    // GLsizei stride = 14*sizeof(GLfloat);
+    // GLsizei stride = 8*sizeof(GLfloat);
+    GLsizei stride = STRIDE_SIZE*sizeof(GLfloat);
 
     //position
     glEnableVertexAttribArray(0);
@@ -148,13 +152,13 @@ void Realtime::initMesh(ScenePrimitive &primitive, const std::vector<GLfloat> &d
     glEnableVertexAttribArray(2);
     glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(6 * sizeof(GLfloat)));
 
-    // // TANGENTS
-    // glEnableVertexAttribArray(3);
-    // glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(8 * sizeof(GLfloat)));
+    // TANGENTS
+    glEnableVertexAttribArray(3);
+    glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(8 * sizeof(GLfloat)));
 
-    // // BITANGENTS
-    // glEnableVertexAttribArray(4);
-    // glVertexAttribPointer(4, 3, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(11 * sizeof(GLfloat)));
+    // BITANGENTS
+    glEnableVertexAttribArray(4);
+    glVertexAttribPointer(4, 3, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(11 * sizeof(GLfloat)));
 
     // ================== INSTANCE VBO SETUP
     int amount = primitive.instancer.amount;
@@ -172,7 +176,7 @@ void Realtime::initMesh(ScenePrimitive &primitive, const std::vector<GLfloat> &d
         case SceneInstancer::InstancerType::RADIAL_INSTANCE: { // RADIAL VBO
             float radius = primitive.instancer.radius;
             glm::vec3 transform_offset = primitive.instancer.offset;
-            float scale_variation = primitive.instancer.scale_variation; // 0 to 1
+            glm::vec3 scale_variation = primitive.instancer.scale_variation;
             glm::vec3 rotation_variation = primitive.instancer.rotation_variation;
             float randomness = primitive.instancer.randomness;
             auto rand0to1 = [randomness]() -> float{
@@ -189,8 +193,11 @@ void Realtime::initMesh(ScenePrimitive &primitive, const std::vector<GLfloat> &d
                 float y = randNeg1to1() * transform_offset.y;
                 float z = cos(angle) * radius + randNeg1to1() * transform_offset.z;
                 model = glm::translate(model, glm::vec3(x, y, z));
-                float scale = 1.f + 1.f * scale_variation * randNeg1to1();
-                model = glm::scale(model, glm::vec3(scale));
+                // float scale = 1.f + 1.f * scale_variation * randNeg1to1();
+                float xScale = 1.f + 1.f * scale_variation.x * rand0to1();
+                float yScale = 1.f + 1.f * scale_variation.y * rand0to1();
+                float zScale = 1.f + 1.f * scale_variation.z * rand0to1();
+                model = glm::scale(model, glm::vec3(xScale, yScale, zScale));
                 float xAngle = randNeg1to1() * rotation_variation.x * (2 * std::numbers::pi);
                 float yAngle = randNeg1to1() * rotation_variation.y * (2 * std::numbers::pi);
                 float zAngle = randNeg1to1() * rotation_variation.z * (2 * std::numbers::pi);
@@ -222,7 +229,8 @@ void Realtime::initMesh(ScenePrimitive &primitive, const std::vector<GLfloat> &d
 
 // called whenever vbo data needs to update, but number of vbos does not change
 void Realtime::updateMesh(ScenePrimitive &primitive, const std::vector<GLfloat> &data){
-    primitive.numVertices = data.size() / 8;
+    // primitive.numVertices = data.size() / 8;
+    primitive.numVertices = data.size() / STRIDE_SIZE; // 14 FOR TANGENT BITANGENT
 
     glBindBuffer(GL_ARRAY_BUFFER, primitive.vbo); // Task 6
     glBufferData(GL_ARRAY_BUFFER, sizeof(GLfloat) * data.size(), data.data(), GL_STATIC_DRAW); // Task 9
@@ -321,6 +329,7 @@ void Realtime::sceneChanged() {
 
     // a .skin file is a character, not a scene, so it goes to my character loader instead of the scene parser
     std::string chosen = settings.sceneFilePath;
+    std::cout << chosen << std::endl;
     if (chosen.size() >= 5 && chosen.substr(chosen.size() - 5) == ".skin") {
         loadCharacter(chosen);
         update();
@@ -545,12 +554,15 @@ void Realtime::mouseMoveEvent(QMouseEvent *event) {
         int deltaY = posY - m_prev_mouse_pos.y;
         m_prev_mouse_pos = glm::vec2(posX, posY);
 
-        // Use deltaX and deltaY here to rotate
-        if (std::abs(deltaX) > 0 || std::abs(deltaY) > 0){
-            KeyHandler::updateCameraRot(this->camera, deltaX, deltaY);
-        }
+        m_deltaX += deltaX;
+        m_deltaY += deltaY;
 
-        update(); // asks for a PaintGL() call to occur
+        // // Use deltaX and deltaY here to rotate
+        // if (std::abs(deltaX) > 0 || std::abs(deltaY) > 0){
+        //     KeyHandler::updateCameraRot(this->camera, deltaX, deltaY);
+        // }
+
+        // update(); // asks for a PaintGL() call to occur
     }
 }
 
@@ -562,6 +574,13 @@ void Realtime::timerEvent(QTimerEvent *event) {
 
     // Use deltaTime and m_keyMap here to move around
     KeyHandler::updateCameraPos(this->camera, m_keyMap, deltaTime);
+
+    // Use deltaX and deltaY here to rotate
+    if (std::abs(m_deltaX) > 0 || std::abs(m_deltaY) > 0){
+        KeyHandler::updateCameraRot(this->camera, m_deltaX, m_deltaY);
+        m_deltaX = 0;
+        m_deltaY = 0;
+    }
 
     // WALKING: the arrow keys move the character, and its animation plays while one is held
     if (!m_animations.empty()) {

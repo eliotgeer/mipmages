@@ -11,17 +11,34 @@ void Cylinder::makeCapTile(glm::vec3 v1,
                            glm::vec3 v2,
                            glm::vec3 v3,
                            glm::vec3 normal, bool isTop) {
-    insertVec3(this->m_vertexData, v1);
-    insertVec3(this->m_vertexData, normal);
-    insertVec2(this->m_vertexData, getCapUV(v1, isTop));
+    // insertVec3(this->m_vertexData, v1);
+    // insertVec3(this->m_vertexData, normal);
+    // insertVec2(this->m_vertexData, getCapUV(v1, isTop));
+    VertexPoint p1 = VertexPoint{
+        v1,
+        normal,
+        getCapUV(v1, isTop)
+    };
 
-    insertVec3(this->m_vertexData, v2);
-    insertVec3(this->m_vertexData, normal);
-    insertVec2(this->m_vertexData, getCapUV(v2, isTop));
+    // insertVec3(this->m_vertexData, v2);
+    // insertVec3(this->m_vertexData, normal);
+    // insertVec2(this->m_vertexData, getCapUV(v2, isTop));
+    VertexPoint p2 = VertexPoint{
+        v2,
+        normal,
+        getCapUV(v2, isTop)
+    };
 
-    insertVec3(this->m_vertexData, v3);
-    insertVec3(this->m_vertexData, normal);
-    insertVec2(this->m_vertexData, getCapUV(v3, isTop));
+    // insertVec3(this->m_vertexData, v3);
+    // insertVec3(this->m_vertexData, normal);
+    // insertVec2(this->m_vertexData, getCapUV(v3, isTop));
+    VertexPoint p3 = VertexPoint{
+        v3,
+        normal,
+        getCapUV(v3, isTop)
+    };
+
+    calculateTriTangents(this->m_vertexData, &p1, &p2, &p3);
 }
 
 void Cylinder::makeCapSlice(float currentTheta, float nextTheta, bool isTop) {
@@ -52,25 +69,58 @@ void Cylinder::makeSlopeTile(glm::vec3 topLeft,
                              glm::vec3 bottomRight,
                              glm::vec2 uvTL, glm::vec2 uvTR, glm::vec2 uvBL, glm::vec2 uvBR) {
     // Counter-clockwise when viewed from outside the cylinder
-    insertVec3(this->m_vertexData, topLeft);
-    insertVec3(this->m_vertexData, calcNorm(topLeft));
-    insertVec2(this->m_vertexData, uvTL);
-    insertVec3(this->m_vertexData, bottomLeft);
-    insertVec3(this->m_vertexData, calcNorm(bottomLeft));
-    insertVec2(this->m_vertexData, uvBL);
-    insertVec3(this->m_vertexData, bottomRight);
-    insertVec3(this->m_vertexData, calcNorm(bottomRight));
-    insertVec2(this->m_vertexData, uvBR);
+    // insertVec3(this->m_vertexData, topLeft);
+    // insertVec3(this->m_vertexData, calcNorm(topLeft));
+    // insertVec2(this->m_vertexData, uvTL);
+    VertexPoint p1 = VertexPoint{
+        topLeft,
+        calcNorm(topLeft),
+        uvTL
+    };
+    // insertVec3(this->m_vertexData, bottomLeft);
+    // insertVec3(this->m_vertexData, calcNorm(bottomLeft));
+    // insertVec2(this->m_vertexData, uvBL);
+    VertexPoint p2 = VertexPoint{
+        bottomLeft,
+        calcNorm(bottomLeft),
+        uvBL
+    };
+    // insertVec3(this->m_vertexData, bottomRight);
+    // insertVec3(this->m_vertexData, calcNorm(bottomRight));
+    // insertVec2(this->m_vertexData, uvBR);
+    VertexPoint p3 = VertexPoint{
+        bottomRight,
+        calcNorm(bottomRight),
+        uvBR
+    };
 
-    insertVec3(this->m_vertexData, topLeft);
-    insertVec3(this->m_vertexData, calcNorm(topLeft));
-    insertVec2(this->m_vertexData, uvTL);
-    insertVec3(this->m_vertexData, bottomRight);
-    insertVec3(this->m_vertexData, calcNorm(bottomRight));
-    insertVec2(this->m_vertexData, uvBR);
-    insertVec3(this->m_vertexData, topRight);
-    insertVec3(this->m_vertexData, calcNorm(topRight));
-    insertVec2(this->m_vertexData, uvTR);
+    // insertVec3(this->m_vertexData, topLeft);
+    // insertVec3(this->m_vertexData, calcNorm(topLeft));
+    // insertVec2(this->m_vertexData, uvTL);
+    VertexPoint p4 = VertexPoint{
+        topLeft,
+        calcNorm(topLeft),
+        uvTL
+    };
+    // insertVec3(this->m_vertexData, bottomRight);
+    // insertVec3(this->m_vertexData, calcNorm(bottomRight));
+    // insertVec2(this->m_vertexData, uvBR);
+    VertexPoint p5 = VertexPoint{
+        bottomRight,
+        calcNorm(bottomRight),
+        uvBR
+    };
+    // insertVec3(this->m_vertexData, topRight);
+    // insertVec3(this->m_vertexData, calcNorm(topRight));
+    // insertVec2(this->m_vertexData, uvTR);
+    VertexPoint p6 = VertexPoint{
+        topRight,
+        calcNorm(topRight),
+        uvTR
+    };
+
+    calculateTriTangents(this->m_vertexData, &p1, &p2, &p3);
+    calculateTriTangents(this->m_vertexData, &p4, &p5, &p6);
 }
 
 void Cylinder::makeSlopeSlice(float currentTheta, float nextTheta) {

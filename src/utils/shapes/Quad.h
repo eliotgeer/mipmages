@@ -3,8 +3,9 @@
 
 #include "glm/ext/vector_float3.hpp"
 #include "glm/ext/vector_float2.hpp"
+#include "utils/shapes/shape.h"
 #include <vector>
-class Quad
+class Quad : public Shape
 {
 public:
     std::vector<float> generateShape() {

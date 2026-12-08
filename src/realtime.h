@@ -76,6 +76,11 @@ private:
     glm::vec2 m_prev_mouse_pos;                         // Stores mouse position
     std::unordered_map<Qt::Key, bool> m_keyMap;         // Stores whether keys are pressed or not
 
+    bool m_escDown;
+
+    float m_deltaX = 0;
+    float m_deltaY = 0;
+
     // Device Correction Variables
     double m_devicePixelRatio;
 
@@ -115,4 +120,5 @@ private:
     bool m_casting = false;             // true while the cast is playing
     float m_castFrame = 0.0f;           // how far into the cast i am, counted in frames
 
+    const int STRIDE_SIZE = 14;
 };

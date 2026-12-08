@@ -1,6 +1,7 @@
 #ifndef SETTINGS_H
 #define SETTINGS_H
 
+#include "mainwindow.h"
 #include <string>
 
 struct Settings {

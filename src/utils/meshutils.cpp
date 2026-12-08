@@ -2,6 +2,7 @@
 #include "glm/ext/quaternion_geometric.hpp"
 #include "glm/ext/vector_float2.hpp"
 #include "glm/ext/vector_float3.hpp"
+#include "utils/shapes/shape.h"
 #include <iostream>
 #include <vector>
 
@@ -10,7 +11,9 @@ MeshUtils::MeshUtils() {}
 bool MeshUtils::loadOBJ(const char *path,
                           std::vector<glm::vec3> &out_vertices,
                           std::vector<glm::vec2> &out_uvs,
-                          std::vector<glm::vec3> &out_normals) {
+                          std::vector<glm::vec3> &out_normals,
+                          std::vector<glm::vec3> &out_tangents,
+                          std::vector<glm::vec3> &out_bitangents) {
     FILE *file = std::fopen(path, "r");
     if (file == nullptr) {
         std::cerr << "Can't open file: " << path << std::endl;
@@ -21,9 +24,15 @@ bool MeshUtils::loadOBJ(const char *path,
     out_uvs.clear();
     out_normals.clear();
 
+    out_tangents.clear();
+    out_bitangents.clear();
+
     std::vector<glm::vec3> temp_vertices;
     std::vector<glm::vec2> temp_uvs;
     std::vector<glm::vec3> temp_normals;
+
+    // std::vector<glm::vec3> temp_tangents;
+    // std::vector<glm::vec3> temp_bitangents;
 
     char lineHeader[128];
     while (fscanf(file, "%127s", lineHeader) != EOF) {
@@ -79,6 +88,7 @@ bool MeshUtils::loadOBJ(const char *path,
                 // Fallback flat face normal if file omitted vn
                 glm::vec3 faceNormal = glm::normalize(glm::cross(triPos[1] - triPos[0], triPos[2] - triPos[0]));
 
+                glm::vec2 triUV[3]; // KEEPS TRACK OF UVS FOR TANGENT BITANGENT CALCULATIONS
                 for (int c = 0; c < 3; c++) {
                     out_vertices.push_back(triPos[c]);
 
@@ -86,8 +96,10 @@ bool MeshUtils::loadOBJ(const char *path,
                     if (uvI != 0 && !temp_uvs.empty()) {
                         int resolvedUV = (uvI < 0) ? static_cast<int>(temp_uvs.size()) + uvI : uvI - 1;
                         out_uvs.push_back(temp_uvs[resolvedUV]);
+                        triUV[c] = temp_uvs[resolvedUV];
                     } else {
                         out_uvs.push_back(glm::vec2(0.0f, 0.0f));
+                        triUV[c] = glm::vec2(0.0f, 0.0f);
                     }
 
                     int normI = vnIdx[corners[c]];
@@ -98,6 +110,30 @@ bool MeshUtils::loadOBJ(const char *path,
                         out_normals.push_back(faceNormal);
                     }
                 }
+
+                // CALCULATE TANGENT AND BITANGENT
+                glm::vec3 edge1 = triPos[1] - triPos[0];
+                glm::vec3 edge2 = triPos[2] - triPos[0];
+                glm::vec2 deltaUV1 = triUV[1] - triUV[0];
+                glm::vec2 deltaUV2 = triUV[2] - triUV[0];
+                float f = 1.0f / (deltaUV1.x * deltaUV2.y - deltaUV2.x * deltaUV1.y);
+                glm::vec3 tangent;
+                glm::vec3 bitangent;
+                tangent.x = f * (deltaUV2.y * edge1.x - deltaUV1.y * edge2.x);
+                tangent.y = f * (deltaUV2.y * edge1.y - deltaUV1.y * edge2.y);
+                tangent.z = f * (deltaUV2.y * edge1.z - deltaUV1.y * edge2.z);
+                tangent = glm::normalize(tangent);
+                bitangent.x = f * (-deltaUV2.x * edge1.x + deltaUV1.x * edge2.x);
+                bitangent.y = f * (-deltaUV2.x * edge1.y + deltaUV1.x * edge2.y);
+                bitangent.z = f * (-deltaUV2.x * edge1.z + deltaUV1.x * edge2.z);
+                bitangent = glm::normalize(bitangent);
+
+                out_tangents.push_back(tangent);
+                out_tangents.push_back(tangent);
+                out_tangents.push_back(tangent);
+                out_bitangents.push_back(tangent);
+                out_bitangents.push_back(tangent);
+                out_bitangents.push_back(tangent);
             }
         } else {
             char discard[1024];

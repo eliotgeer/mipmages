@@ -12,25 +12,57 @@ void Quad::makeTile(glm::vec3 topLeft,
     glm::vec3 edge2 = topRight - topLeft;
     glm::vec3 normal = glm::normalize(glm::cross(edge1, edge2));
 
-    Quad::insertVec3(this->m_vertexData, topLeft);
-    Quad::insertVec3(this->m_vertexData, normal);
-    Quad::insertVec2(this->m_vertexData, glm::vec2(u0, v0));
-    Quad::insertVec3(this->m_vertexData, bottomLeft);
-    Quad::insertVec3(this->m_vertexData, normal);
-    Quad::insertVec2(this->m_vertexData, glm::vec2(u0, v1));
-    Quad::insertVec3(this->m_vertexData, bottomRight);
-    Quad::insertVec3(this->m_vertexData, normal);
-    Quad::insertVec2(this->m_vertexData, glm::vec2(u1, v1));
+    // Quad::insertVec3(this->m_vertexData, topLeft);
+    // Quad::insertVec3(this->m_vertexData, normal);
+    // Quad::insertVec2(this->m_vertexData, glm::vec2(u0, v0));
+    VertexPoint p1 = VertexPoint{
+        topLeft,
+        normal,
+        glm::vec2(u0, v0)
+    };
+    // Quad::insertVec3(this->m_vertexData, bottomLeft);
+    // Quad::insertVec3(this->m_vertexData, normal);
+    // Quad::insertVec2(this->m_vertexData, glm::vec2(u0, v1));
+    VertexPoint p2 = VertexPoint{
+        bottomLeft,
+        normal,
+        glm::vec2(u0, v1)
+    };
+    // Quad::insertVec3(this->m_vertexData, bottomRight);
+    // Quad::insertVec3(this->m_vertexData, normal);
+    // Quad::insertVec2(this->m_vertexData, glm::vec2(u1, v1));
+    VertexPoint p3 = VertexPoint{
+        bottomRight,
+        normal,
+        glm::vec2(u1, v1)
+    };
+    // Quad::insertVec3(this->m_vertexData, topLeft);
+    // Quad::insertVec3(this->m_vertexData, normal);
+    // Quad::insertVec2(this->m_vertexData, glm::vec2(u0, v0));
+    VertexPoint p4 = VertexPoint{
+        topLeft,
+        normal,
+        glm::vec2(u0, v0)
+    };
+    // Quad::insertVec3(this->m_vertexData, bottomRight);
+    // Quad::insertVec3(this->m_vertexData, normal);
+    // Quad::insertVec2(this->m_vertexData, glm::vec2(u1, v1));
+    VertexPoint p5 = VertexPoint{
+        bottomRight,
+        normal,
+        glm::vec2(u1, v1)
+    };
+    // Quad::insertVec3(this->m_vertexData, topRight);
+    // Quad::insertVec3(this->m_vertexData, normal);
+    // Quad::insertVec2(this->m_vertexData, glm::vec2(u1, v0));
+    VertexPoint p6 = VertexPoint{
+        topRight,
+        normal,
+        glm::vec2(u1, v0)
+    };
 
-    Quad::insertVec3(this->m_vertexData, topLeft);
-    Quad::insertVec3(this->m_vertexData, normal);
-    Quad::insertVec2(this->m_vertexData, glm::vec2(u0, v0));
-    Quad::insertVec3(this->m_vertexData, bottomRight);
-    Quad::insertVec3(this->m_vertexData, normal);
-    Quad::insertVec2(this->m_vertexData, glm::vec2(u1, v1));
-    Quad::insertVec3(this->m_vertexData, topRight);
-    Quad::insertVec3(this->m_vertexData, normal);
-    Quad::insertVec2(this->m_vertexData, glm::vec2(u1, v0));
+    calculateTriTangents(this->m_vertexData, &p1, &p2, &p3);
+    calculateTriTangents(this->m_vertexData, &p4, &p5, &p6);
 }
 
 void Quad::setVertexData() {

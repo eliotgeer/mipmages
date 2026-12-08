@@ -180,7 +180,7 @@ struct SceneInstancer {
     // float offset;
     float randomness;
     glm::vec3 offset;
-    float scale_variation;
+    glm::vec3 scale_variation;
     glm::vec3 rotation_variation;
 
     void clear()
