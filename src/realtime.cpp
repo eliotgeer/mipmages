@@ -133,8 +133,8 @@ void Realtime::initMesh(ScenePrimitive &primitive, const std::vector<GLfloat> &d
     glGenVertexArrays(1, &primitive.vao);
     glBindVertexArray(primitive.vao);
 
-    GLsizei stride = 8*sizeof(GLfloat);
-    // GLsizei stride = 14*sizeof(GLfloat);
+    // GLsizei stride = 8*sizeof(GLfloat);
+    GLsizei stride = 14*sizeof(GLfloat);
 
     //position
     glEnableVertexAttribArray(0);
@@ -148,13 +148,13 @@ void Realtime::initMesh(ScenePrimitive &primitive, const std::vector<GLfloat> &d
     glEnableVertexAttribArray(2);
     glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(6 * sizeof(GLfloat)));
 
-    // // TANGENTS
-    // glEnableVertexAttribArray(3);
-    // glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(8 * sizeof(GLfloat)));
+    // TANGENTS
+    glEnableVertexAttribArray(3);
+    glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(8 * sizeof(GLfloat)));
 
-    // // BITANGENTS
-    // glEnableVertexAttribArray(4);
-    // glVertexAttribPointer(4, 3, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(11 * sizeof(GLfloat)));
+    // BITANGENTS
+    glEnableVertexAttribArray(4);
+    glVertexAttribPointer(4, 3, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(11 * sizeof(GLfloat)));
 
     // ================== INSTANCE VBO SETUP
     int amount = primitive.instancer.amount;

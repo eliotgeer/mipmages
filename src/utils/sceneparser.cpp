@@ -1,5 +1,6 @@
 #include "sceneparser.h"
 #include "scenefilereader.h"
+#include "utils/shapes/shape.h"
 #include <QtGui/qimage.h>
 #include <glm/gtx/transform.hpp>
 
@@ -196,10 +197,10 @@ std::vector<GLfloat> SceneParser::initMeshVBO(ScenePrimitive &primitive){
         case PrimitiveType::PRIMITIVE_QUAD: {return {-1.0f};}
         case PrimitiveType::PRIMITIVE_MESH: {
             // temporary vectors for parsing obj
-            std::vector<glm::vec3> verts, norms;
+            std::vector<glm::vec3> verts, norms, tans, bitans;
             std::vector<glm::vec2> uvs;
 
-            if (MeshUtils::loadOBJ(primitive.meshfile.c_str(), verts, uvs, norms)) {
+            if (MeshUtils::loadOBJ(primitive.meshfile.c_str(), verts, uvs, norms, tans, bitans)) {
                 std::vector<GLfloat> interleaved;
                 interleaved.reserve(verts.size() * 8);
 
@@ -214,6 +215,14 @@ std::vector<GLfloat> SceneParser::initMeshVBO(ScenePrimitive &primitive){
 
                     interleaved.push_back(uvs[i].x);
                     interleaved.push_back(uvs[i].y);
+
+                    interleaved.push_back(tans[i].x);
+                    interleaved.push_back(tans[i].y);
+                    interleaved.push_back(tans[i].z);
+
+                    interleaved.push_back(bitans[i].x);
+                    interleaved.push_back(bitans[i].y);
+                    interleaved.push_back(bitans[i].z);
                 }
 
                 return interleaved;

@@ -1,9 +1,10 @@
 #pragma once
 
+#include "utils/shapes/shape.h"
 #include <vector>
 #include <glm/glm.hpp>
 
-class Tetrahedron
+class Tetrahedron : public Shape
 {
 public:
     void updateParams();

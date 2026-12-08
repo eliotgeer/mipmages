@@ -41,6 +41,8 @@ void Renderer::renderScene(const RenderData& renderData, const GLuint m_shader,
 
     // so textures work
     glUniform1i(glGetUniformLocation(m_shader, "texSampler"), 0);
+    // so normal maps work
+    glUniform1i(glGetUniformLocation(m_shader, "normSampler"), 1);
 
     // send all lights to frag
     int count = std::min(static_cast<int>(renderData.lights.size()), 8);
@@ -107,6 +109,20 @@ void Renderer::renderScene(const RenderData& renderData, const GLuint m_shader,
             glActiveTexture(GL_TEXTURE0);
             glBindTexture(GL_TEXTURE_2D, m_defaultTexture);
             glUniform1i(glGetUniformLocation(m_shader, "scrolling"), 0);
+        }
+        // send normal map info to frag
+        const SceneFileMap &normMap = shape.primitive.material.normalMap;
+        if (normMap.isUsed && renderData.texture_cache.count(normMap.filename) && renderData.texture_cache.at(normMap.filename) != 0) {
+            glUniform1i(glGetUniformLocation(m_shader, "useNormalMap"), 1);
+            glUniform1f(glGetUniformLocation(m_shader, "repeatNormU"), normMap.repeatU);
+            glUniform1f(glGetUniformLocation(m_shader, "repeatNormV"), normMap.repeatV);
+
+            glActiveTexture(GL_TEXTURE1);
+            glBindTexture(GL_TEXTURE_2D, renderData.texture_cache.at(normMap.filename));
+        } else {
+            glUniform1i(glGetUniformLocation(m_shader, "useNormalMap"), 0);
+            glActiveTexture(GL_TEXTURE1);
+            glBindTexture(GL_TEXTURE_2D, m_defaultTexture);
         }
         // turn off backface culling if necessary
         (shape.primitive.doubleSided) ? glDisable(GL_CULL_FACE) : glEnable(GL_CULL_FACE);

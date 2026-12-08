@@ -1,9 +1,10 @@
 #pragma once
 
+#include "utils/shapes/shape.h"
 #include <vector>
 #include <glm/glm.hpp>
 
-class Cylinder
+class Cylinder : public Shape
 {
 public:
     void updateParams(int param1, int param2);

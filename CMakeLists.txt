@@ -41,7 +41,7 @@ add_executable(${PROJECT_NAME}
     src/utils/sceneparser.h
     src/utils/shaderloader.h
     src/utils/aspectratiowidget/aspectratiowidget.hpp
-    src/utils/shapes/Cone.cpp src/utils/shapes/Cone.h src/utils/shapes/Cube.cpp src/utils/shapes/Cube.h src/utils/shapes/Cylinder.cpp src/utils/shapes/Cylinder.h src/utils/shapes/Sphere.cpp src/utils/shapes/Sphere.h src/utils/shapes/Tet.cpp src/utils/shapes/Tet.h src/utils/shapes/Triangle.cpp src/utils/shapes/Triangle.h
+    src/utils/shapes/Shape.cpp src/utils/shapes/Shape.h src/utils/shapes/Cone.cpp src/utils/shapes/Cone.h src/utils/shapes/Cube.cpp src/utils/shapes/Cube.h src/utils/shapes/Cylinder.cpp src/utils/shapes/Cylinder.h src/utils/shapes/Sphere.cpp src/utils/shapes/Sphere.h src/utils/shapes/Tet.cpp src/utils/shapes/Tet.h src/utils/shapes/Triangle.cpp src/utils/shapes/Triangle.h
     src/bufhandler.h src/bufhandler.cpp
     src/camera.h src/camera.cpp
     src/keyhandler.h src/keyhandler.cpp
@@ -65,6 +65,7 @@ add_subdirectory(glm)
 
 # GLEW: this creates its library and allows you to `#include "GL/glew.h"`
 add_library(StaticGLEW STATIC glew/src/glew.c
+    src/utils/shapes/shape.h src/utils/shapes/shape.cpp
 
 )
 include_directories(${PROJECT_NAME} PRIVATE glew/include)
