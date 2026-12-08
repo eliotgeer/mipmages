@@ -76,7 +76,7 @@
 	      "instancerAmount": 30,
 	      "instancerRandomness" : 1.0,
               "instancerOffset": [0.2, 0.0, 0.2],
-              "instancerScale": 0.1,
+              "instancerScale": [0.0, 0.0, 0.0],
               "instancerRotation": [0.0, 1.0, 0.0]
             }
           ]
@@ -99,7 +99,7 @@
 	      "instancerAmount": 80,
 	      "instancerRandomness" : 0.5,
               "instancerOffset": [1.5, 0.0, 1.5],
-              "instancerScale": 1.0,
+              "instancerScale": [0.0, 0.0, 0.0],
               "instancerRotation": [0.0, 1.0, 0.0]
             }
           ]
@@ -123,7 +123,7 @@
 	      "instancerAmount": 200,
 	      "instancerRandomness" : 0.5,
               "instancerOffset": [1.0, 0.0, 1.0],
-              "instancerScale": 2.0,
+              "instancerScale": [0.0, 0.0, 0.0],
               "instancerRotation": [0.0, 1.0, 0.0]
             }
           ]
@@ -147,7 +147,7 @@
 	      "instancerAmount": 1000,
 	      "instancerRandomness" : 0.5,
               "instancerOffset": [4.0, 0.0, 4.0],
-              "instancerScale": 1.5,
+              "instancerScale": [0.0, 0.0, 0.0],
               "instancerRotation": [0.0, 1.0, 0.0]
             }
           ]
@@ -184,7 +184,7 @@
 	      "instancerAmount": 20000,
 	      "instancerRandomness" : 1.0,
               "instancerOffset": [165.0, 0.1, 165.0],
-              "instancerScale": 0.5,
+              "instancerScale": [0.0, 0.0, 0.0],
               "instancerRotation": [1.0, 1.0, 1.0]
             }
           ]
