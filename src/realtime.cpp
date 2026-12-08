@@ -68,6 +68,7 @@ void Realtime::finish() {
     glDeleteBuffers(1, &m_skin_vbo);
     glDeleteVertexArrays(1, &m_skin_vao);
     glDeleteTextures(1, &m_skin_texture);
+    glDeleteProgram(m_skin_shader);
 
     this->doneCurrent();
 }
@@ -113,6 +114,8 @@ void Realtime::initializeGL() {
 
     // CREATE MIPMAGE SCENE
     MipmageScene scene = MipmageScene(this);
+    // the skinned character has its own shaders
+    m_skin_shader = ShaderLoader::createShaderProgram(":/resources/shaders/skin.vert", ":/resources/shaders/skin.frag");
 }
 
 // called when new scene is loaded in
@@ -244,6 +247,7 @@ void Realtime::paintGL() {
     // the skinned character for this frame: its mesh, its texture and one skin matrix per joint
     // it is handed to every renderScene call so it gets drawn in every pass
     SkinnedCharacter character;
+    character.shader = m_skin_shader;
     character.vao = m_skin_vao;
     character.vertexCount = m_skin_count;
     character.texture = m_skin_texture;

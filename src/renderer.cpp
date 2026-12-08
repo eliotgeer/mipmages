@@ -146,7 +146,7 @@ void Renderer::renderScene(const RenderData& renderData, const GLuint m_shader,
     }
 
     // the skinned character goes into every pass, so it also shows up through portals
-    if (character != nullptr) renderCharacter(renderData, m_shader, view, proj, *character);
+    if (character != nullptr) renderCharacter(renderData, view, proj, clipPlane, *character);
 
     // unbind shader/vao
     glBindVertexArray(0);
@@ -158,40 +158,48 @@ void Renderer::renderScene(const RenderData& renderData, const GLuint m_shader,
 
 // ------------------- renderCharacter (linear blend skinning: draws the mesh that follows the skeleton)
 
-void Renderer::renderCharacter(const RenderData& renderData, const GLuint m_shader,
+void Renderer::renderCharacter(const RenderData& renderData,
                                const glm::mat4& view, const glm::mat4& proj,
-                               const SkinnedCharacter& character){
+                               const glm::vec4& clipPlane, const SkinnedCharacter& character){
     // nothing to draw until a .skin file is loaded
     if (character.vertexCount == 0) return;
 
+    // he has his own shader program, so nothing that changes in the shapes' shader can break him
+    GLuint shader = character.shader;
+    glUseProgram(shader);
+
     // one matrix per joint: where the joint is now * undo where it was in the bind pose
     // (the shader array has room for 50, the wizard has 30)
-    glUniform1i(glGetUniformLocation(m_shader, "useSkinning"), 1);
-    glUniformMatrix4fv(glGetUniformLocation(m_shader, "boneMatrices"),
+    glUniformMatrix4fv(glGetUniformLocation(shader, "boneMatrices"),
                        character.skinMatrices.size(), GL_FALSE, &character.skinMatrices[0][0][0]);
 
-    // the mesh is already placed by its bones, so the ctm does nothing
-    glm::mat4 identity = glm::mat4(1.0f);
-    glUniformMatrix4fv(glGetUniformLocation(m_shader, "ctm"), 1, GL_FALSE, &identity[0][0]);
-    glUniformMatrix4fv(glGetUniformLocation(m_shader, "inverse_ctm"), 1, GL_FALSE, &identity[0][0]);
-    glUniformMatrix4fv(glGetUniformLocation(m_shader, "view"), 1, GL_FALSE, &view[0][0]);
-    glUniformMatrix4fv(glGetUniformLocation(m_shader, "projection"), 1, GL_FALSE, &proj[0][0]);
+    // a uniform belongs to one shader program, so the camera, the clip plane and the lights
+    // that renderScene gave to the shapes' shader have to be given to this one too
+    glm::vec4 camera_pos = inverse(view) * glm::vec4(0.0f, 0.0f, 0.0f, 1.0f);
+    glUniformMatrix4fv(glGetUniformLocation(shader, "view"), 1, GL_FALSE, &view[0][0]);
+    glUniformMatrix4fv(glGetUniformLocation(shader, "projection"), 1, GL_FALSE, &proj[0][0]);
+    glUniform4fv(glGetUniformLocation(shader, "clipPlane"), 1, &clipPlane[0]);
+    glUniform4fv(glGetUniformLocation(shader, "camera_pos"), 1, &camera_pos[0]);
+    glUniform1f(glGetUniformLocation(shader, "ka"), renderData.globalData.ka);
+    glUniform1f(glGetUniformLocation(shader, "ks"), renderData.globalData.ks);
 
-    // how strong the light terms are, and a little shine
-    glm::vec3 shine = glm::vec3(0.3f, 0.3f, 0.3f);
-    glUniform1f(glGetUniformLocation(m_shader, "ka"), renderData.globalData.ka);
-    glUniform1f(glGetUniformLocation(m_shader, "kd"), renderData.globalData.kd);
-    glUniform1f(glGetUniformLocation(m_shader, "ks"), renderData.globalData.ks);
-    glUniform3fv(glGetUniformLocation(m_shader, "cSpecular"), 1, &shine[0]);
-    glUniform1f(glGetUniformLocation(m_shader, "shininess"), 20.0f);
+    int count = std::min(static_cast<int>(renderData.lights.size()), 8);
+    glUniform1i(glGetUniformLocation(shader, "numLights"), count);
+    for (int i = 0; i < count; i++) {
+        const SceneLightData &light = renderData.lights[i];
+        std::string prefix = "lights[" + std::to_string(i) + "].";
 
-    // the texture gives all of the color (blend 1), in the ambient light too
-    glUniform1i(glGetUniformLocation(m_shader, "useTexture"), 1);
-    glUniform1i(glGetUniformLocation(m_shader, "textureAmbient"), 1);
-    glUniform1f(glGetUniformLocation(m_shader, "repeatU"), 1.0f);
-    glUniform1f(glGetUniformLocation(m_shader, "repeatV"), 1.0f);
-    glUniform1f(glGetUniformLocation(m_shader, "blend"), 1.0f);
-    glUniform1i(glGetUniformLocation(m_shader, "scrolling"), 0);
+        glUniform1i(glGetUniformLocation(shader, (prefix + "type").c_str()), static_cast<int>(light.type));
+        glUniform3fv(glGetUniformLocation(shader, (prefix + "color").c_str()), 1, &light.color[0]);
+        glUniform3fv(glGetUniformLocation(shader, (prefix + "function").c_str()), 1, &light.function[0]);
+        glUniform3fv(glGetUniformLocation(shader, (prefix + "pos").c_str()), 1, &glm::vec3(light.pos)[0]);
+        glUniform3fv(glGetUniformLocation(shader, (prefix + "dir").c_str()), 1, &glm::vec3(light.dir)[0]);
+        glUniform1f(glGetUniformLocation(shader, (prefix + "penumbra").c_str()), light.penumbra);
+        glUniform1f(glGetUniformLocation(shader, (prefix + "angle").c_str()), light.angle);
+    }
+
+    // his image
+    glUniform1i(glGetUniformLocation(shader, "texSampler"), 0);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, character.texture);
 
@@ -201,12 +209,9 @@ void Renderer::renderCharacter(const RenderData& renderData, const GLuint m_shad
     glBindVertexArray(character.vao);
     glDrawArrays(GL_TRIANGLES, 0, character.vertexCount);
 
-    // back to no texture, no skinning and hidden back faces for whatever gets drawn next
-    glUniform1i(glGetUniformLocation(m_shader, "textureAmbient"), 0);
-    glUniform1i(glGetUniformLocation(m_shader, "useTexture"), 0);
-    glBindTexture(GL_TEXTURE_2D, m_defaultTexture);
+    // back to hidden back faces and the placeholder texture for whatever gets drawn next
     glEnable(GL_CULL_FACE);
-    glUniform1i(glGetUniformLocation(m_shader, "useSkinning"), 0);
+    glBindTexture(GL_TEXTURE_2D, m_defaultTexture);
 }
 
 void Renderer::renderPortals(const RenderData& renderData, const GLuint portalShader,
