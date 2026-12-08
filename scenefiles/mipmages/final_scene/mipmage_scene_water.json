@@ -1,7 +1,7 @@
 {
   "name": "root",
   "globalData": {
-    "ambientCoeff": 0.15,
+    "ambientCoeff": 0.2,
     "diffuseCoeff": 0.5,
     "specularCoeff": 0.5,
     "transparentCoeff": 0
@@ -33,6 +33,16 @@
           "type": "point",
           "color": [0.2, 0.1, 0.5],
           "attenuationCoeff": [0.8, 0, 0]
+        }
+      ]
+    },
+    {
+      "translate": [0.0, 2.0, 0.0],
+      "lights": [
+        {
+          "type": "point",
+          "color": [0.6, 0.5, 0.5],
+          "attenuationCoeff": [0.9, 0.0, 0.0]
         }
       ]
     },
@@ -72,6 +82,16 @@
           "angle": 15.0,
           "penumbra": 5.0,
           "attenuationCoeff": [0.1, 0.0, 0.0]
+        }
+      ]
+    },
+    {
+      "translate": [-21.0, 14.0, 21.0],
+      "lights": [
+        {
+          "type": "point",
+          "color": [1.0, 1.0, 1.0],
+          "attenuationCoeff": [1.0, 0.8, 0.01]
         }
       ]
     },
@@ -234,6 +254,33 @@
           ]
         },
         {
+          "translate": [0.0, 1.0, 0.0],
+          "scale": [12.0, 8.0, 12.0],
+          "primitives": [
+            {
+              "type": "cone",
+              "ambient": [0.5, 0.5, 0.5],
+              "specular": [0.1, 0.1, 0.1],
+              "reflective": [0.0, 0.0, 0.0],
+              "blend": 1.0,
+              "textureFile": "textures/rockMat/base.jpg",
+              "textureU": 2.0,
+              "textureV": 2.0,
+              "normalMapFile": "textures/rockMat/normal.png",
+              "normalMapU": 2.0,
+              "normalMapV": 2.0,
+              "doubleSided": false,
+              "instancerType": "radial",
+	      "instancerRadius": 2.85,
+	      "instancerAmount": 100,
+	      "instancerRandomness" : 1.0,
+              "instancerOffset": [0.5, 0.5, 0.5],
+              "instancerScale": [0.1, 0.5, 0.1],
+              "instancerRotation": [0.0, 1.0, 0.0]
+            }
+          ]
+        },
+        {
           "translate": [1.0, 0.05, 0.0],
           "scale": [0.015, 0.05, 0.015],
           "primitives": [
@@ -302,7 +349,7 @@
         },
         {
           "translate": [0.0, 0.0, 0.0],
-          "scale": [75.0, 75.0, 75.0],
+          "scale": [100.0, 100.0, 100.0],
           "primitives": [
             {
               "type": "sphere",
@@ -310,6 +357,39 @@
               "specular": [0.0, 0.0, 0.0],
               "reflective": [0.0, 0.0, 0.0],
               "doubleSided": true
+            }
+          ]
+        },
+        {
+          "translate": [8.0, 4.0, -15.0],
+          "scale": [8.0, 8.0, 8.0],
+          "primitives": [
+            {
+              "type": "mesh",
+              "meshFile": "meshes/objTower.obj",
+              "ambient": [0.0, 0.0, 0.0],
+              "specular": [0.1, 0.1, 0.1],
+              "reflective": [0.0, 0.0, 0.0],
+              "blend": 1.0,
+              "textureFile": "textures/bricks/color.jpg",
+              "textureU": 1.0,
+              "textureV": 1.0,
+              "normalMapFile": "textures/bricks/normal.png",
+              "normalMapU": 1.0,
+              "normalMapV": 1.0
+            }
+          ]
+        },
+        {
+          "translate": [-22.0, 15.0, 22.0],
+          "scale": [1.0, 1.0, 1.0],
+          "primitives": [
+            {
+              "type": "sphere",
+              "ambient": [1.0, 1.0, 1.0],
+              "specular": [1.0, 1.0, 1.0],
+              "reflective": [0.0, 0.0, 0.0],
+              "doubleSided": false
             }
           ]
         }
