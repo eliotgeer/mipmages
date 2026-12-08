@@ -7,7 +7,7 @@ MipmageScene::MipmageScene(Realtime *realtime) {
     m_realtime = realtime;
 
     // LOAD SCENE
-    m_sceneFilePath = "scenefiles/mipmages/final_scene/mipmage_scene.json";
+    m_sceneFilePath = "scenefiles/mipmages/final_scene/mipmage_scene_water.json";
     settings.sceneFilePath = m_sceneFilePath;
     realtime->sceneChanged();
 
