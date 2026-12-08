@@ -70,6 +70,18 @@ void Realtime::finish() {
     glDeleteTextures(1, &m_skin_texture);
     glDeleteProgram(m_skin_shader);
 
+    // everything the bloom made
+    glDeleteProgram(m_bright_shader);
+    glDeleteProgram(m_blur_shader);
+    glDeleteProgram(m_combine_shader);
+    glDeleteBuffers(1, &m_quad_vbo);
+    glDeleteVertexArrays(1, &m_quad_vao);
+    glDeleteFramebuffers(1, &m_scene_fbo);
+    glDeleteTextures(1, &m_scene_texture);
+    glDeleteRenderbuffers(1, &m_scene_depth);
+    glDeleteFramebuffers(2, m_blur_fbo);
+    glDeleteTextures(2, m_blur_texture);
+
     this->doneCurrent();
 }
 
@@ -113,6 +125,10 @@ void Realtime::initializeGL() {
     glGenBuffers(1, &m_skin_vbo);    glGenVertexArrays(1, &m_skin_vao);
 
     m_skin_shader = ShaderLoader::createShaderProgram(":/resources/shaders/skin.vert", ":/resources/shaders/skin.frag");
+
+    // BLOOM: everything bloom needs: 3 small shaders, a full screen rectangle and 3 framebuffers
+    // (this has to stay above the scene line, after it OpenGL is switched off until the first paint)
+    buildBloomBuffers();
 
     // CREATE MIPMAGE SCENE
     MipmageScene scene = MipmageScene(this);
@@ -300,12 +316,19 @@ void Realtime::paintGL() {
         }
     }
 
+    // BLOOM: with bloom on, the main view goes into my own texture instead of the screen,
+    // so i can work on it before it gets shown
+    GLuint mainTarget = m_bloomOn ? m_scene_fbo : static_cast<GLuint>(screenFBO);
+
     // 2. render the main view to the screen
     m_renderer.renderScene(renderData, m_shader, camera.view_matrix, camera.projection_matrix,
-                           glm::vec4(0), static_cast<GLuint>(screenFBO), screenSize, m_time, &character);
+                           glm::vec4(0), mainTarget, screenSize, m_time, &character);
 
     // 3. draw portals on top, each sampling its own FBO (renderScene clears the screen, so this goes last)
     m_renderer.renderPortals(renderData, m_portalShader, screenSize, camera.view_matrix, camera.projection_matrix, m_time);
+
+    // BLOOM: the scene and its portals are in my texture now, so add the glow and put the result on the screen
+    if (m_bloomOn) drawBloom(screenFBO);
 }
 
 void Realtime::resizeGL(int w, int h) {
@@ -323,6 +346,10 @@ void Realtime::resizeGL(int w, int h) {
             target.resizeFBO(size().width() * m_devicePixelRatio, size().height() * m_devicePixelRatio);
         }
     }
+
+    // BLOOM: the bloom textures have to be the same size as the window
+    sizeBloomBuffers();
+
     this->doneCurrent();
 }
 
@@ -378,6 +405,186 @@ void Realtime::sceneChanged() {
 
     update(); // asks for a PaintGL() call to occur
     this->doneCurrent();
+}
+
+
+// ------------------- buildBloomBuffers (makes the shaders, the full screen rectangle and the framebuffers, once)
+
+void Realtime::buildBloomBuffers() {
+    // all 3 use the same tiny vertex shader, only the fragment shader is different
+    m_bright_shader = ShaderLoader::createShaderProgram(
+        ":/resources/shaders/bloom.vert",
+        ":/resources/shaders/bright.frag"
+        );
+    m_blur_shader = ShaderLoader::createShaderProgram(
+        ":/resources/shaders/bloom.vert",
+        ":/resources/shaders/blur.frag"
+        );
+    m_combine_shader = ShaderLoader::createShaderProgram(
+        ":/resources/shaders/bloom.vert",
+        ":/resources/shaders/combine.frag"
+        );
+
+    // a rectangle made of 2 triangles that covers the whole screen
+    // 2 floats per corner (x and y), the screen goes from -1 to 1 both ways
+    std::vector<float> corners = {
+        -1.0f, -1.0f,    1.0f, -1.0f,    1.0f,  1.0f,
+        -1.0f, -1.0f,    1.0f,  1.0f,   -1.0f,  1.0f
+    };
+
+    glGenBuffers(1, &m_quad_vbo);
+    glGenVertexArrays(1, &m_quad_vao);
+
+    glBindBuffer(GL_ARRAY_BUFFER, m_quad_vbo);
+    glBufferData(GL_ARRAY_BUFFER,
+                 corners.size() * sizeof(float),
+                 corners.data(),
+                 GL_STATIC_DRAW);
+
+    glBindVertexArray(m_quad_vao);
+
+    // attribute 0 = corner (2 floats)
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE,
+                          2 * sizeof(float),
+                          reinterpret_cast<void*>(0));
+
+    glBindVertexArray(0);
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+
+    // reserve GL ids: 1 framebuffer for the scene, 2 for the blur
+    glGenFramebuffers(1, &m_scene_fbo);
+    glGenTextures(1, &m_scene_texture);
+    glGenRenderbuffers(1, &m_scene_depth);
+    glGenFramebuffers(2, m_blur_fbo);
+    glGenTextures(2, m_blur_texture);
+
+    // give the textures their size
+    sizeBloomBuffers();
+
+    // remember which framebuffer was in use so i can put it back at the end
+    GLint before = 0;
+    glGetIntegerv(GL_FRAMEBUFFER_BINDING, &before);
+
+    // scene framebuffer = a color texture to draw into + depth
+    glBindFramebuffer(GL_FRAMEBUFFER, m_scene_fbo);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_scene_texture, 0);
+    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, m_scene_depth);
+    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+        std::cerr << "bloom: the scene framebuffer is not complete" << std::endl;
+    }
+
+    // blur framebuffers = only a color texture each, a flat picture needs no depth
+    for (int i = 0; i < 2; i++) {
+        glBindFramebuffer(GL_FRAMEBUFFER, m_blur_fbo[i]);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_blur_texture[i], 0);
+        if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+            std::cerr << "bloom: a blur framebuffer is not complete" << std::endl;
+        }
+    }
+
+    glBindFramebuffer(GL_FRAMEBUFFER, before);
+}
+
+// ------------------- sizeBloomBuffers (gives the bloom textures the size of the window, again every time it changes)
+
+void Realtime::sizeBloomBuffers() {
+    // the window size in real pixels (a mac retina screen has 2 pixels per point)
+    int w = std::max(1, (int)(size().width() * m_devicePixelRatio));
+    int h = std::max(1, (int)(size().height() * m_devicePixelRatio));
+
+    // scene texture: same size as the window
+    // 16F means every color is stored as a float, so nothing gets rounded off while i blur
+    glBindTexture(GL_TEXTURE_2D, m_scene_texture);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, w, h, 0, GL_RGBA, GL_FLOAT, nullptr);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+
+    // depth for the scene, same size
+    glBindRenderbuffer(GL_RENDERBUFFER, m_scene_depth);
+    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, w, h);
+    glBindRenderbuffer(GL_RENDERBUFFER, 0);
+
+    // blur textures: smaller than the window
+    // the same blur then reaches further on screen, and there are fewer pixels to blur
+    int smallW = std::max(1, w / m_bloomShrink);
+    int smallH = std::max(1, h / m_bloomShrink);
+    for (int i = 0; i < 2; i++) {
+        glBindTexture(GL_TEXTURE_2D, m_blur_texture[i]);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, smallW, smallH, 0, GL_RGBA, GL_FLOAT, nullptr);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        // clamp = at the edge of the picture, repeat the edge pixel instead of wrapping around to the other side
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    }
+
+    glBindTexture(GL_TEXTURE_2D, 0);
+}
+
+// ------------------- drawBloom (bright parts -> blur -> add on top of the scene -> screen)
+
+void Realtime::drawBloom(GLuint screenFBO) {
+    // remember the size i was drawing at, the blur steps draw smaller
+    GLint viewport[4];
+    glGetIntegerv(GL_VIEWPORT, viewport);
+
+    // these are flat pictures, there is no closer or farther
+    glDisable(GL_DEPTH_TEST);
+
+    glBindVertexArray(m_quad_vao);
+    glActiveTexture(GL_TEXTURE0);
+    glViewport(0, 0, std::max(1, viewport[2] / m_bloomShrink), std::max(1, viewport[3] / m_bloomShrink));
+
+    // ---- step 1: keep only the bright parts of the scene (scene texture -> blur texture 0)
+    glBindFramebuffer(GL_FRAMEBUFFER, m_blur_fbo[0]);
+    glUseProgram(m_bright_shader);
+    glUniform1i(glGetUniformLocation(m_bright_shader, "image"), 0);
+    glUniform1f(glGetUniformLocation(m_bright_shader, "threshold"), m_bloomThreshold);
+    glBindTexture(GL_TEXTURE_2D, m_scene_texture);
+    glDrawArrays(GL_TRIANGLES, 0, 6);
+
+    // ---- step 2: blur it, sideways then up and down, over and over
+    // i can not read a texture and draw into it at the same time,
+    // so it bounces: read 0 draw into 1, read 1 draw into 0, and so on
+    int from = 0;
+    int blurDraws = (m_bloomShow == 1) ? 0 : m_bloomBlurPasses * 2; // looking at the bright parts only = no blur
+    glUseProgram(m_blur_shader);
+    glUniform1i(glGetUniformLocation(m_blur_shader, "image"), 0);
+    for (int i = 0; i < blurDraws; i++) {
+        int to = 1 - from;
+        glBindFramebuffer(GL_FRAMEBUFFER, m_blur_fbo[to]);
+        glUniform1i(glGetUniformLocation(m_blur_shader, "horizontal"), (i % 2 == 0) ? 1 : 0);
+        glBindTexture(GL_TEXTURE_2D, m_blur_texture[from]);
+        glDrawArrays(GL_TRIANGLES, 0, 6);
+        from = to;
+    }
+
+    // ---- step 3: scene + glow, drawn to where the picture was supposed to go, at full size again
+    glBindFramebuffer(GL_FRAMEBUFFER, screenFBO);
+    glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
+    glUseProgram(m_combine_shader);
+    glUniform1i(glGetUniformLocation(m_combine_shader, "scene"), 0);
+    glUniform1i(glGetUniformLocation(m_combine_shader, "glow"), 1);
+    glUniform1f(glGetUniformLocation(m_combine_shader, "strength"), m_bloomStrength);
+    glUniform1i(glGetUniformLocation(m_combine_shader, "show"), m_bloomShow);
+
+    // texture slot 0 = the scene, texture slot 1 = whichever blur texture was drawn into last
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, m_scene_texture);
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D, m_blur_texture[from]);
+    glDrawArrays(GL_TRIANGLES, 0, 6);
+
+    // put everything back how the rest of my code expects it
+    glBindTexture(GL_TEXTURE_2D, 0);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, 0);
+    glBindVertexArray(0);
+    glUseProgram(0);
+    glEnable(GL_DEPTH_TEST);
 }
 
 void Realtime::settingsChanged() {
@@ -525,6 +732,16 @@ void Realtime::uploadSkinData(const std::vector<SkinVertex>& data) {
     glBindBuffer(GL_ARRAY_BUFFER, 0);
 }
 
+// ------------------- keyTapped
+
+// true only on the frame a key goes from up to down, so holding it does not repeat
+bool Realtime::keyTapped(Qt::Key key) {
+    bool down = m_keyMap[key];
+    bool tapped = down && !m_keyWasDown[key];
+    m_keyWasDown[key] = down;
+    return tapped;
+}
+
 // ================== Camera Movement!
 
 void Realtime::keyPressEvent(QKeyEvent *event) {
@@ -583,6 +800,9 @@ void Realtime::timerEvent(QTimerEvent *event) {
         m_deltaX = 0;
         m_deltaY = 0;
     }
+
+    // BLOOM: G turns it on and off
+    if (keyTapped(Qt::Key_G)) m_bloomOn = !m_bloomOn;
 
     // WALKING: the arrow keys move the character, and its animation plays while one is held
     if (!m_animations.empty()) {

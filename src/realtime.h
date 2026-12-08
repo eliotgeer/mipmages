@@ -121,4 +121,25 @@ private:
     float m_castFrame = 0.0f;           // how far into the cast i am, counted in frames
 
     const int STRIDE_SIZE = 14;
+
+    // BLOOM (the bright parts of the picture get a glow around them)
+    GLuint m_bright_shader;                             // keeps only the bright parts of a picture
+    GLuint m_blur_shader;                               // blurs a picture sideways or up and down
+    GLuint m_combine_shader;                            // adds the blurred glow on top of the scene
+    GLuint m_quad_vbo;    GLuint m_quad_vao;            // a rectangle that covers the whole screen
+    GLuint m_scene_fbo;   GLuint m_scene_texture;       // the scene gets drawn into this texture instead of the screen
+    GLuint m_scene_depth;                               // depth for the scene framebuffer, so closer things still cover farther things
+    GLuint m_blur_fbo[2]; GLuint m_blur_texture[2];     // two smaller textures the blur bounces between
+    int m_bloomShrink = 4;                              // the blur textures are this many times smaller than the window
+    bool m_bloomOn = true;
+    float m_bloomThreshold = 0.8f;                      // how bright a pixel has to be to glow
+    int m_bloomBlurPasses = 5;                          // how many times i blur sideways and then up and down
+    float m_bloomStrength = 1.0f;                       // how much of the glow gets added back
+    int m_bloomShow = 0;
+    // 0 = final picture, 1 = bright parts only, 2 = blurred glow only
+    void buildBloomBuffers();
+    void sizeBloomBuffers();
+    void drawBloom(GLuint screenFBO);
+
+
 };
