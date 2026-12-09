@@ -41,6 +41,7 @@ void Realtime::finish() {
     // Students: anything requiring OpenGL calls when the program exits should be done here
     for (RenderShapeData &shape : renderData.shapes){
         glDeleteBuffers(1, &shape.primitive.vbo);
+        glDeleteBuffers(1, &shape.primitive.instanceVBO);
         glDeleteVertexArrays(1, &shape.primitive.vao);
     }
     for (RenderShapeData &portal : renderData.portals){
@@ -78,7 +79,7 @@ void Realtime::finish() {
     glDeleteVertexArrays(1, &m_quad_vao);
     glDeleteFramebuffers(1, &m_scene_fbo);
     glDeleteTextures(1, &m_scene_texture);
-    glDeleteRenderbuffers(1, &m_scene_depth);
+    // glDeleteRenderbuffers(1, &m_scene_depth);
     glDeleteFramebuffers(2, m_blur_fbo);
     glDeleteTextures(2, m_blur_texture);
 
@@ -128,7 +129,7 @@ void Realtime::initializeGL() {
 
     // BLOOM: everything bloom needs: 3 small shaders, a full screen rectangle and 3 framebuffers
     // (this has to stay above the scene line, after it OpenGL is switched off until the first paint)
-    buildBloomBuffers();
+    buildFrameBuffers();
 
     // CREATE MIPMAGE SCENE
     MipmageScene scene = MipmageScene(this);
@@ -225,19 +226,28 @@ void Realtime::initMesh(ScenePrimitive &primitive, const std::vector<GLfloat> &d
                 primitive.modelMatrices.push_back(model);
             }
 
-            // std::cout << "RADIUS " << radius << std::endl;
-            // std::cout << "RANDOMNESS " << randomness << std::endl;
-            // std::cout << "MATRICES " << primitive.modelMatrices.size() << std::endl;
-            // std::cout << "OFFSET " << transform_offset.x << "/" << transform_offset.y << "/" << transform_offset.z << std::endl;
-            // std::cout << "SCALE " << scale_variation << std::endl;
-            // std::cout << "ROTATION " << rotation_variation.x << "/" << rotation_variation.y << "/" << rotation_variation.z << std::endl;
-
             glGenBuffers(1, &primitive.instanceVBO);
             glBindBuffer(GL_ARRAY_BUFFER, primitive.instanceVBO);
             glBufferData(GL_ARRAY_BUFFER, primitive.modelMatrices.size() * sizeof(glm::mat4), primitive.modelMatrices.data(), GL_STATIC_DRAW);
+
             break;
         }
         }
+
+        // INSTANCING PARAMETERS
+        glBindBuffer(GL_ARRAY_BUFFER, primitive.instanceVBO);
+        glEnableVertexAttribArray(5);
+        glVertexAttribPointer(5, 4, GL_FLOAT, GL_FALSE, sizeof(glm::mat4), reinterpret_cast<void*>(0));
+        glVertexAttribDivisor(5, 1);
+        glEnableVertexAttribArray(6);
+        glVertexAttribPointer(6, 4, GL_FLOAT, GL_FALSE, sizeof(glm::mat4), reinterpret_cast<void*>(1 * sizeof(glm::vec4)));
+        glVertexAttribDivisor(6, 1);
+        glEnableVertexAttribArray(7);
+        glVertexAttribPointer(7, 4, GL_FLOAT, GL_FALSE, sizeof(glm::mat4), reinterpret_cast<void*>(2 * sizeof(glm::vec4)));
+        glVertexAttribDivisor(7, 1);
+        glEnableVertexAttribArray(8);
+        glVertexAttribPointer(8, 4, GL_FLOAT, GL_FALSE, sizeof(glm::mat4), reinterpret_cast<void*>(3 * sizeof(glm::vec4)));
+        glVertexAttribDivisor(8, 1);
     }
 
     // ================== Returning to Default State
@@ -256,6 +266,10 @@ void Realtime::updateMesh(ScenePrimitive &primitive, const std::vector<GLfloat> 
 }
 
 void Realtime::paintGL() {
+
+    // FOG BG
+    glClearColor(settings.m_bgColor.r, settings.m_bgColor.g, settings.m_bgColor.b, 1.f); // SETS BACKGROUND COLOR
+
     // Students: anything requiring OpenGL calls every frame should be done here
     glm::vec2 screenSize(size().width() * m_devicePixelRatio, size().height() * m_devicePixelRatio);
 
@@ -328,7 +342,7 @@ void Realtime::paintGL() {
     m_renderer.renderPortals(renderData, m_portalShader, screenSize, camera.view_matrix, camera.projection_matrix, m_time);
 
     // BLOOM: the scene and its portals are in my texture now, so add the glow and put the result on the screen
-    if (m_bloomOn) drawBloom(screenFBO);
+    if (m_bloomOn) drawFrame(screenFBO);
 }
 
 void Realtime::resizeGL(int w, int h) {
@@ -348,7 +362,7 @@ void Realtime::resizeGL(int w, int h) {
     }
 
     // BLOOM: the bloom textures have to be the same size as the window
-    sizeBloomBuffers();
+    sizeFrameBuffers();
 
     this->doneCurrent();
 }
@@ -410,7 +424,7 @@ void Realtime::sceneChanged() {
 
 // ------------------- buildBloomBuffers (makes the shaders, the full screen rectangle and the framebuffers, once)
 
-void Realtime::buildBloomBuffers() {
+void Realtime::buildFrameBuffers() {
     // all 3 use the same tiny vertex shader, only the fragment shader is different
     m_bright_shader = ShaderLoader::createShaderProgram(
         ":/resources/shaders/bloom.vert",
@@ -455,12 +469,15 @@ void Realtime::buildBloomBuffers() {
     // reserve GL ids: 1 framebuffer for the scene, 2 for the blur
     glGenFramebuffers(1, &m_scene_fbo);
     glGenTextures(1, &m_scene_texture);
-    glGenRenderbuffers(1, &m_scene_depth);
+    // glGenRenderbuffers(1, &m_scene_depth);
     glGenFramebuffers(2, m_blur_fbo);
     glGenTextures(2, m_blur_texture);
 
+    // DEPTH TEXTURE
+    glGenTextures(1, &m_depthTexture);
+
     // give the textures their size
-    sizeBloomBuffers();
+    sizeFrameBuffers();
 
     // remember which framebuffer was in use so i can put it back at the end
     GLint before = 0;
@@ -469,7 +486,8 @@ void Realtime::buildBloomBuffers() {
     // scene framebuffer = a color texture to draw into + depth
     glBindFramebuffer(GL_FRAMEBUFFER, m_scene_fbo);
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_scene_texture, 0);
-    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, m_scene_depth);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, m_depthTexture, 0); // BIND DEPTH TEXTURE
+    // glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, m_scene_depth);
     if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
         std::cerr << "bloom: the scene framebuffer is not complete" << std::endl;
     }
@@ -488,7 +506,7 @@ void Realtime::buildBloomBuffers() {
 
 // ------------------- sizeBloomBuffers (gives the bloom textures the size of the window, again every time it changes)
 
-void Realtime::sizeBloomBuffers() {
+void Realtime::sizeFrameBuffers() {
     // the window size in real pixels (a mac retina screen has 2 pixels per point)
     int w = std::max(1, (int)(size().width() * m_devicePixelRatio));
     int h = std::max(1, (int)(size().height() * m_devicePixelRatio));
@@ -503,9 +521,18 @@ void Realtime::sizeBloomBuffers() {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 
     // depth for the scene, same size
-    glBindRenderbuffer(GL_RENDERBUFFER, m_scene_depth);
-    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, w, h);
-    glBindRenderbuffer(GL_RENDERBUFFER, 0);
+    // glBindRenderbuffer(GL_RENDERBUFFER, m_scene_depth);
+    // glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, w, h);
+    // glBindRenderbuffer(GL_RENDERBUFFER, 0);
+
+    // DEPTH TESTING
+    // glActiveTexture(GL_TEXTURE2);
+    glBindTexture(GL_TEXTURE_2D, m_depthTexture);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT24, w, h, 0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 
     // blur textures: smaller than the window
     // the same blur then reaches further on screen, and there are fewer pixels to blur
@@ -522,11 +549,12 @@ void Realtime::sizeBloomBuffers() {
     }
 
     glBindTexture(GL_TEXTURE_2D, 0);
+    // glBindTexture(GL_TEXTURE_2D, 2); // DEPTH
 }
 
 // ------------------- drawBloom (bright parts -> blur -> add on top of the scene -> screen)
 
-void Realtime::drawBloom(GLuint screenFBO) {
+void Realtime::drawFrame(GLuint screenFBO) {
     // remember the size i was drawing at, the blur steps draw smaller
     GLint viewport[4];
     glGetIntegerv(GL_VIEWPORT, viewport);
@@ -571,17 +599,34 @@ void Realtime::drawBloom(GLuint screenFBO) {
     glUniform1f(glGetUniformLocation(m_combine_shader, "strength"), m_bloomStrength);
     glUniform1i(glGetUniformLocation(m_combine_shader, "show"), m_bloomShow);
 
+    // DEPTH UNIFORMS
+    glUniform1f(glGetUniformLocation(m_combine_shader, "near"), settings.nearPlane);
+    glUniform1f(glGetUniformLocation(m_combine_shader, "far"), settings.farPlane);
+    glUniform1f(glGetUniformLocation(m_combine_shader, "fog_density"), settings.m_fogColor[3]);
+    glUniform3fv(glGetUniformLocation(m_combine_shader, "fog_color"), 1, &settings.m_fogColor[0]);
+
     // texture slot 0 = the scene, texture slot 1 = whichever blur texture was drawn into last
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, m_scene_texture);
     glActiveTexture(GL_TEXTURE1);
     glBindTexture(GL_TEXTURE_2D, m_blur_texture[from]);
+
+    // TEXTURE SLOT 2 = DEPTH TEXTURE
+    glActiveTexture(GL_TEXTURE2);
+    glBindTexture(GL_TEXTURE_2D, m_depthTexture);
+    glUniform1i(glGetUniformLocation(m_combine_shader, "depthTexture"), 2);
+
+    // DRAW
     glDrawArrays(GL_TRIANGLES, 0, 6);
 
     // put everything back how the rest of my code expects it
-    glBindTexture(GL_TEXTURE_2D, 0);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, 0);
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D, 0);
+    glActiveTexture(GL_TEXTURE2);
+    glBindTexture(GL_TEXTURE_2D, 0);
+
     glBindVertexArray(0);
     glUseProgram(0);
     glEnable(GL_DEPTH_TEST);
@@ -765,6 +810,10 @@ void Realtime::mouseReleaseEvent(QMouseEvent *event) {
     }
 }
 
+void Realtime::wheelEvent(QWheelEvent *event) {
+    m_zoom -= event->angleDelta().y() / 100.f;
+}
+
 void Realtime::mouseMoveEvent(QMouseEvent *event) {
     if (m_mouseDown) {
         int posX = event->position().x();
@@ -791,15 +840,36 @@ void Realtime::timerEvent(QTimerEvent *event) {
     m_time += deltaTime;
     m_elapsedTimer.restart();
 
-    // Use deltaTime and m_keyMap here to move around
-    KeyHandler::updateCameraPos(this->camera, m_keyMap, deltaTime);
+    // // Use deltaTime and m_keyMap here to move around
+    // KeyHandler::updateCameraPos(this->camera, m_keyMap, deltaTime);
 
-    // Use deltaX and deltaY here to rotate
-    if (std::abs(m_deltaX) > 0 || std::abs(m_deltaY) > 0){
-        KeyHandler::updateCameraRot(this->camera, m_deltaX, m_deltaY);
-        m_deltaX = 0;
-        m_deltaY = 0;
-    }
+    // // Use deltaX and deltaY here to rotate
+    // if (std::abs(m_deltaX) > 0 || std::abs(m_deltaY) > 0){
+    //     KeyHandler::updateCameraRot(this->camera, m_deltaX, m_deltaY);
+    //     m_deltaX = 0;
+    //     m_deltaY = 0;
+    // }
+
+    // CAMERA ORBITING
+    glm::vec3 camOrigin = m_characterPos + glm::vec3(0.f, 1.f, 0.f);
+    glm::vec3 upVec = glm::vec3(0,1,0);
+
+    m_zoom = glm::clamp(m_zoom, 3.f, 50.f);
+    camera.view_matrix = glm::mat4(1);
+    glm::mat4 rot = glm::rotate(glm::radians(-1 * m_deltaX),upVec);
+    glm::vec3 eye = glm::vec3(m_zoom,0,0);
+    eye = glm::vec3(rot * glm::vec4(eye,1));
+    glm::vec3 eyeX = eye;
+
+    m_deltaY = glm::clamp(m_deltaY, 10.f, 80.f);
+    rot = glm::rotate(glm::radians(-1 * m_deltaY),glm::cross(upVec,eye));
+    eye = glm::vec3(rot * glm::vec4(eye,1));
+
+    camera.view_matrix = glm::lookAt(eye,camOrigin,upVec);
+
+    // camera.projection_matrix = glm::perspective(glm::radians(45.0),1.0 * width() / height(), settings.nearPlane, settings.farPlane);
+    camera.constructProjectionMatrix(settings.nearPlane, settings.farPlane, glm::radians(45.0), 1.0 * width() / height());
+
 
     // BLOOM: G turns it on and off
     if (keyTapped(Qt::Key_G)) m_bloomOn = !m_bloomOn;
@@ -808,11 +878,18 @@ void Realtime::timerEvent(QTimerEvent *event) {
     if (!m_animations.empty()) {
         // add up every direction that has its arrow key held down
         // up arrow = away from the starting camera (-z), right arrow = +x
+        glm::vec3 fowardDir = glm::normalize(- eyeX);
+        glm::vec3 rightDir = glm::cross(fowardDir, upVec);
+
         glm::vec3 direction(0.0f);
-        if (m_keyMap[Qt::Key_Up])    direction.z -= 1.0f;
-        if (m_keyMap[Qt::Key_Down])  direction.z += 1.0f;
-        if (m_keyMap[Qt::Key_Right]) direction.x += 1.0f;
-        if (m_keyMap[Qt::Key_Left])  direction.x -= 1.0f;
+        if (m_keyMap[Qt::Key_Up])    direction += fowardDir;
+        if (m_keyMap[Qt::Key_W])     direction += fowardDir;
+        if (m_keyMap[Qt::Key_Down])  direction -= fowardDir;
+        if (m_keyMap[Qt::Key_S])     direction -= fowardDir;
+        if (m_keyMap[Qt::Key_Right]) direction += rightDir;
+        if (m_keyMap[Qt::Key_D])     direction += rightDir;
+        if (m_keyMap[Qt::Key_Left])  direction -= rightDir;
+        if (m_keyMap[Qt::Key_A])     direction -= rightDir;
 
         // CASTING: P starts the cast (the second animation in the file), it plays once
         if (m_keyMap[Qt::Key_P] && !m_casting) {
@@ -823,7 +900,19 @@ void Realtime::timerEvent(QTimerEvent *event) {
             // which way the wizard faces, flat on the ground (angle 0 = +z, same as poseCharacter)
             glm::vec3 facing(std::sin(m_characterAngle), 0.0f, std::cos(m_characterAngle));
 
-            const float castDistance = 2.0f;  // how far in front of the wizard the portal appears
+            // TODO: RAYCAST IN CLEARING CIRCLE
+            // glm::vec2 originToCenter =  this.center.minus(r.src);
+            // double L = originToCenter.dot(r.dir);
+            // Vec2d projectionPoint = r.src.plus(r.dir.smult(L));
+            glm::vec2 rDir = glm::vec2(facing.x, facing.z);
+            glm::vec2 rPos = glm::vec2(m_characterPos.x, m_characterPos.z);
+            glm::vec2 originToCenter = - rPos;
+            float L = glm::dot(originToCenter, rDir);
+            glm::vec2 projPoint = rPos + rDir * L;
+            float x = std::sqrt(projPoint.x * projPoint.x + projPoint.y * projPoint.y);
+            float castDistance = std::sqrt(SCENE_RADIUS * SCENE_RADIUS - x * x) + L; // SHOOTS TO EDGE OF CLEARING
+
+            // const float castDistance = 2.0f;  // how far in front of the wizard the portal appears
             const float portalWidth  = 1.5f;
             const float portalHeight = 2.5f;
 
@@ -831,7 +920,8 @@ void Realtime::timerEvent(QTimerEvent *event) {
             // (the quad is centered on its origin)
             glm::vec3 translate = m_characterPos + facing * castDistance + glm::vec3(0.0f, portalHeight / 2.0f, 0.0f);
             // the quad faces +z; turning it by the wizard's angle + 180 degrees makes its front face back toward him
-            float angle = m_characterAngle + glm::pi<float>();
+            // float angle = m_characterAngle + glm::pi<float>();
+            float angle = atan2(translate.x, translate.z) + glm::pi<float>(); // FACES CENTER OF CLEARING
             glm::vec3 rotate(0.0f, 1.0f, 0.0f);
             // z scale must stay nonzero: makePortal normalizes the local z axis to get the portal normal
             glm::vec3 scale(portalWidth, portalHeight, 1.0f);
@@ -881,6 +971,16 @@ void Realtime::timerEvent(QTimerEvent *event) {
 
             // move, and play the animation forward by the same amount of time
             m_characterPos += direction * m_stepSpeed * m_playSpeed * deltaTime;
+
+            // CLAMP CHARACTER POS TO CLEARING
+            float dx = 0.f - m_characterPos.x;
+            float dz = 0.f - m_characterPos.z;
+            float dist = sqrt(dx * dx + dz * dz);
+            if (dist > SCENE_RADIUS) {
+                m_characterPos.x = - dx * SCENE_RADIUS / dist;
+                m_characterPos.z = - dz * SCENE_RADIUS / dist;
+            }
+
             m_walkFrame += m_animations[0].framesPerSecond * m_playSpeed * deltaTime;
 
             // fade from idle into walking over 0.2 seconds
@@ -938,6 +1038,9 @@ void Realtime::saveViewportImage(std::string filePath) {
     // Render to the FBO
     glBindFramebuffer(GL_FRAMEBUFFER, fbo);
     glViewport(0, 0, fixedWidth, fixedHeight);
+
+    // FOG BG
+    glClearColor(settings.m_bgColor.r, settings.m_bgColor.g, settings.m_bgColor.b, 1.f); // SETS BACKGROUND COLOR
 
     // Clear and render your scene here
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
