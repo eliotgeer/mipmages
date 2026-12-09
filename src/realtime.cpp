@@ -910,7 +910,7 @@ void Realtime::timerEvent(QTimerEvent *event) {
             float L = glm::dot(originToCenter, rDir);
             glm::vec2 projPoint = rPos + rDir * L;
             float x = std::sqrt(projPoint.x * projPoint.x + projPoint.y * projPoint.y);
-            float castDistance = std::sqrt(SCENE_RADIUS * SCENE_RADIUS - x * x) + L;
+            float castDistance = std::sqrt(SCENE_RADIUS * SCENE_RADIUS - x * x) + L; // SHOOTS TO EDGE OF CLEARING
 
             // const float castDistance = 2.0f;  // how far in front of the wizard the portal appears
             const float portalWidth  = 1.5f;
@@ -921,7 +921,7 @@ void Realtime::timerEvent(QTimerEvent *event) {
             glm::vec3 translate = m_characterPos + facing * castDistance + glm::vec3(0.0f, portalHeight / 2.0f, 0.0f);
             // the quad faces +z; turning it by the wizard's angle + 180 degrees makes its front face back toward him
             // float angle = m_characterAngle + glm::pi<float>();
-            float angle = atan2(translate.x, translate.z) + glm::pi<float>();
+            float angle = atan2(translate.x, translate.z) + glm::pi<float>(); // FACES CENTER OF CLEARING
             glm::vec3 rotate(0.0f, 1.0f, 0.0f);
             // z scale must stay nonzero: makePortal normalizes the local z axis to get the portal normal
             glm::vec3 scale(portalWidth, portalHeight, 1.0f);
