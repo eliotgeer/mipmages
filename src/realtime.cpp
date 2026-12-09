@@ -933,6 +933,28 @@ void Realtime::timerEvent(QTimerEvent *event) {
             (renderData.portals.empty()) ? id = 0 : id = 1;
 
             RenderShapeData new_portal = Portal::makePortal(translate, angle, rotate, scale, id);
+
+            // add in overlay texture
+            SceneFileMap &overlay = new_portal.primitive.material.textureMap;
+            overlay.filename  = "scenefiles/mipmages/textures/portal/portal_spritesheet.png";
+            overlay.isUsed    = true;     // renderer skips the overlay without this
+            overlay.repeatU   = 0.125f;   // show one of the 8 frames across
+            overlay.repeatV   = 1.0f;
+            overlay.scrolling = true;
+            overlay.stepU     = 128;      // one frame width per step
+            overlay.stepV     = 0;
+            overlay.fps       = 6.0f;     // jump frame to frame instead of sliding
+            if (!overlay.filename.empty() && renderData.texture_cache.find(overlay.filename) == renderData.texture_cache.end()){
+                renderData.texture_cache[overlay.filename] = SceneParser::loadTexture(overlay.filename);
+            }
+
+            // add in mask texture
+            new_portal.primitive.portal.maskFile = "scenefiles/mipmages/textures/portal/circle_mask.png";
+            const std::string &maskFile = "scenefiles/mipmages/textures/portal/circle_mask.png";
+            if (!maskFile.empty() && renderData.texture_cache.find(maskFile) == renderData.texture_cache.end()){
+                renderData.texture_cache[maskFile] = SceneParser::loadTexture(maskFile);
+            }
+
             // need to find a way to link it to the last portal without a linked id
             // hardcode to 2 for now, but maybe we could do arbitrary portals later
             bool placed = false;
