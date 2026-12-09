@@ -67,7 +67,7 @@
       ]
     },
     {
-      "translate": [-3.0, 6.0, 3.0],
+      "translate": [-2.0, 6.0, 2.0],
       "lights": [
         {
           "type": "spot",

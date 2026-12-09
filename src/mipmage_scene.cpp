@@ -9,7 +9,7 @@ MipmageScene::MipmageScene(Realtime *realtime) {
     m_sceneFilePath = "scenefiles/mipmages/final_scene/mipmage_scene_reduced.json";
     m_wizardFilePath = "scenefiles/mipmages/animation/wizard.skin";
 
-    realtime->SCENE_RADIUS = 3.f;
+    realtime->SCENE_RADIUS = 4.f;
 
     // LOAD SCENE
     settings.sceneFilePath = m_sceneFilePath;

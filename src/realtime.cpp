@@ -226,13 +226,6 @@ void Realtime::initMesh(ScenePrimitive &primitive, const std::vector<GLfloat> &d
                 primitive.modelMatrices.push_back(model);
             }
 
-            // std::cout << "RADIUS " << radius << std::endl;
-            // std::cout << "RANDOMNESS " << randomness << std::endl;
-            // std::cout << "MATRICES " << primitive.modelMatrices.size() << std::endl;
-            // std::cout << "OFFSET " << transform_offset.x << "/" << transform_offset.y << "/" << transform_offset.z << std::endl;
-            // std::cout << "SCALE " << scale_variation << std::endl;
-            // std::cout << "ROTATION " << rotation_variation.x << "/" << rotation_variation.y << "/" << rotation_variation.z << std::endl;
-
             glGenBuffers(1, &primitive.instanceVBO);
             glBindBuffer(GL_ARRAY_BUFFER, primitive.instanceVBO);
             glBufferData(GL_ARRAY_BUFFER, primitive.modelMatrices.size() * sizeof(glm::mat4), primitive.modelMatrices.data(), GL_STATIC_DRAW);
@@ -861,7 +854,7 @@ void Realtime::timerEvent(QTimerEvent *event) {
     glm::vec3 camOrigin = m_characterPos + glm::vec3(0.f, 1.f, 0.f);
     glm::vec3 upVec = glm::vec3(0,1,0);
 
-    m_zoom = glm::clamp(m_zoom, 2.f, 80.f);
+    m_zoom = glm::clamp(m_zoom, 3.f, 50.f);
     camera.view_matrix = glm::mat4(1);
     glm::mat4 rot = glm::rotate(glm::radians(-1 * m_deltaX),upVec);
     glm::vec3 eye = glm::vec3(m_zoom,0,0);
@@ -890,9 +883,13 @@ void Realtime::timerEvent(QTimerEvent *event) {
 
         glm::vec3 direction(0.0f);
         if (m_keyMap[Qt::Key_Up])    direction += fowardDir;
+        if (m_keyMap[Qt::Key_W])     direction += fowardDir;
         if (m_keyMap[Qt::Key_Down])  direction -= fowardDir;
+        if (m_keyMap[Qt::Key_S])     direction -= fowardDir;
         if (m_keyMap[Qt::Key_Right]) direction += rightDir;
+        if (m_keyMap[Qt::Key_A])     direction += rightDir;
         if (m_keyMap[Qt::Key_Left])  direction -= rightDir;
+        if (m_keyMap[Qt::Key_D])     direction -= rightDir;
 
         // CASTING: P starts the cast (the second animation in the file), it plays once
         if (m_keyMap[Qt::Key_P] && !m_casting) {

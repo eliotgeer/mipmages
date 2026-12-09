@@ -126,21 +126,7 @@ void Renderer::renderScene(const RenderData& renderData, const GLuint m_shader,
         }
         // turn off backface culling if necessary
         (shape.primitive.doubleSided) ? glDisable(GL_CULL_FACE) : glEnable(GL_CULL_FACE);
-        // draw
-        // // INSTANCING PARAMETERS
-        // glBindBuffer(GL_ARRAY_BUFFER, shape.primitive.instanceVBO);
-        // glEnableVertexAttribArray(5);
-        // glVertexAttribPointer(5, 4, GL_FLOAT, GL_FALSE, sizeof(glm::mat4), reinterpret_cast<void*>(0));
-        // glVertexAttribDivisor(5, 1);
-        // glEnableVertexAttribArray(6);
-        // glVertexAttribPointer(6, 4, GL_FLOAT, GL_FALSE, sizeof(glm::mat4), reinterpret_cast<void*>(1 * sizeof(glm::vec4)));
-        // glVertexAttribDivisor(6, 1);
-        // glEnableVertexAttribArray(7);
-        // glVertexAttribPointer(7, 4, GL_FLOAT, GL_FALSE, sizeof(glm::mat4), reinterpret_cast<void*>(2 * sizeof(glm::vec4)));
-        // glVertexAttribDivisor(7, 1);
-        // glEnableVertexAttribArray(8);
-        // glVertexAttribPointer(8, 4, GL_FLOAT, GL_FALSE, sizeof(glm::mat4), reinterpret_cast<void*>(3 * sizeof(glm::vec4)));
-        // glVertexAttribDivisor(8, 1);
+
         // INSTANCED DRAW
         glDrawArraysInstanced(GL_TRIANGLES, 0, shape.primitive.numVertices, amount);
     }
