@@ -605,6 +605,10 @@ void Realtime::drawFrame(GLuint screenFBO) {
     glUniform1f(glGetUniformLocation(m_combine_shader, "fog_density"), settings.m_fogColor[3]);
     glUniform3fv(glGetUniformLocation(m_combine_shader, "fog_color"), 1, &settings.m_fogColor[0]);
 
+    // FEATURES
+    glUniform1i(glGetUniformLocation(m_combine_shader, "bloomEnabled"), settings.m_bloomEnabled);
+    glUniform1i(glGetUniformLocation(m_combine_shader, "fogEnabled"), settings.m_fogEnabled);
+
     // texture slot 0 = the scene, texture slot 1 = whichever blur texture was drawn into last
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, m_scene_texture);

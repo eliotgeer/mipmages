@@ -1,4 +1,5 @@
 #include "renderer.h"
+#include "settings.h"
 #include <glm/gtx/transform.hpp>
 
 void Renderer::init(){
@@ -112,7 +113,7 @@ void Renderer::renderScene(const RenderData& renderData, const GLuint m_shader,
         }
         // send normal map info to frag
         const SceneFileMap &normMap = shape.primitive.material.normalMap;
-        if (normMap.isUsed && renderData.texture_cache.count(normMap.filename) && renderData.texture_cache.at(normMap.filename) != 0) {
+        if (settings.m_normalsEnabled && normMap.isUsed && renderData.texture_cache.count(normMap.filename) && renderData.texture_cache.at(normMap.filename) != 0) {
             glUniform1i(glGetUniformLocation(m_shader, "useNormalMap"), 1);
             glUniform1f(glGetUniformLocation(m_shader, "repeatNormU"), normMap.repeatU);
             glUniform1f(glGetUniformLocation(m_shader, "repeatNormV"), normMap.repeatV);

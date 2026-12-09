@@ -26,6 +26,10 @@ MipmageScene::MipmageScene(Realtime *realtime) {
     // settings.m_fogColor = glm::vec4(1.0, 1.0, 1.0, 0.05);
     settings.m_bgColor = glm::vec3(0.5, 0.5, 1.0);
 
+    settings.m_bloomEnabled = false;
+    settings.m_fogEnabled = false;
+    settings.m_normalsEnabled = false;
+
     // TODO: CREATE WIZARD
     settings.sceneFilePath = m_wizardFilePath;
     realtime->sceneChanged();
