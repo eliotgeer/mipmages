@@ -12,6 +12,7 @@ layout (location = 4) in ivec4 boneIndices;  // which 4 joints those are
 out vec3 w_pos;
 out vec3 w_normal;
 out vec2 w_uvs;
+out float w_lantern;   // 1 when this vertex follows the hand that holds the lantern, 0 otherwise
 
 uniform mat4 view;
 uniform mat4 projection;
@@ -21,6 +22,9 @@ uniform vec4 clipPlane;
 
 // one matrix per joint: where the joint is now * undo where it was in the bind pose
 uniform mat4 boneMatrices[50];
+
+// lantern: joint 15 is hand.R in mipmages skeleton, the hand that holds the lantern
+const int lanternJoint = 15;
 
 void main() {
    // linear blend skinning: mix the matrices of the 4 joints by their weights
@@ -34,6 +38,9 @@ void main() {
    w_pos = world_pos.xyz;
    w_normal = normalize(mat3(skin) * o_normal);
    w_uvs = o_uvs;
+
+   // lantern: boneIndices.x is the joint that pulls on this vertex the most, boneWeights.x is how much
+   w_lantern = (boneIndices.x == lanternJoint && boneWeights.x > 0.5) ? 1.0 : 0.0;
 
    // signed distance to the clip plane; negative = clipped
    gl_ClipDistance[0] = dot(world_pos, clipPlane);

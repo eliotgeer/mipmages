@@ -1,6 +1,6 @@
 #version 330 core
 
-// the fragment shader of the skinned character (mipmage!)
+// the fragment shader of the skinned character (the wizard)
 // same phong lighting as default.frag, but his color always comes from his texture
 
 #define MAX_LIGHTS 8
@@ -21,6 +21,7 @@ struct Light {
 in vec3 w_pos;
 in vec3 w_normal;
 in vec2 w_uvs;
+in float w_lantern;   // 1 on triangles that follow the hand that holds the lantern
 
 out vec4 fragColor;
 
@@ -37,12 +38,27 @@ uniform Light lights[MAX_LIGHTS];
 const vec3 shine = vec3(0.3);
 const float shininess = 20.0;
 
+// lantern: how many times brighter than its texture the glass of the lantern is
+// anything above 1 is brighter than white, so the bloom always picks it up
+const float lanternGlow = 3.0;
+
+// lantern: the color of the light, as red green blue from 0 to 1 (this one is orange)
+const vec3 lanternColor = vec3(0.7, 0.2, 1.0);
+
 void main() {
    vec3 N = normalize(w_normal);
    vec3 dirToCam = normalize(vec3(camera_pos) - w_pos);
 
    // his color at this spot, looked up in his image
    vec3 texColor = texture(texSampler, w_uvs).rgb;
+
+   // lantern: the glass is the only bright part that follows the lantern hand (the frame is black)
+   // it gives off its own light: no scene light or shadow changes it, and it comes out brighter than white
+   float texBrightness = dot(texColor, vec3(0.2126, 0.7152, 0.0722));
+   if (w_lantern > 0.99 && texBrightness > 0.9) {
+      fragColor = vec4(lanternColor * lanternGlow, 1.0);
+      return;
+   }
 
    // ambient
    vec3 illumination = ka * texColor;
