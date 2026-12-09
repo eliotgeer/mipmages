@@ -41,6 +41,7 @@ void Realtime::finish() {
     // Students: anything requiring OpenGL calls when the program exits should be done here
     for (RenderShapeData &shape : renderData.shapes){
         glDeleteBuffers(1, &shape.primitive.vbo);
+        glDeleteBuffers(1, &shape.primitive.instanceVBO);
         glDeleteVertexArrays(1, &shape.primitive.vao);
     }
     for (RenderShapeData &portal : renderData.portals){
@@ -78,7 +79,7 @@ void Realtime::finish() {
     glDeleteVertexArrays(1, &m_quad_vao);
     glDeleteFramebuffers(1, &m_scene_fbo);
     glDeleteTextures(1, &m_scene_texture);
-    glDeleteRenderbuffers(1, &m_scene_depth);
+    // glDeleteRenderbuffers(1, &m_scene_depth);
     glDeleteFramebuffers(2, m_blur_fbo);
     glDeleteTextures(2, m_blur_texture);
 
@@ -128,7 +129,7 @@ void Realtime::initializeGL() {
 
     // BLOOM: everything bloom needs: 3 small shaders, a full screen rectangle and 3 framebuffers
     // (this has to stay above the scene line, after it OpenGL is switched off until the first paint)
-    buildBloomBuffers();
+    buildFrameBuffers();
 
     // CREATE MIPMAGE SCENE
     MipmageScene scene = MipmageScene(this);
@@ -235,9 +236,25 @@ void Realtime::initMesh(ScenePrimitive &primitive, const std::vector<GLfloat> &d
             glGenBuffers(1, &primitive.instanceVBO);
             glBindBuffer(GL_ARRAY_BUFFER, primitive.instanceVBO);
             glBufferData(GL_ARRAY_BUFFER, primitive.modelMatrices.size() * sizeof(glm::mat4), primitive.modelMatrices.data(), GL_STATIC_DRAW);
+
             break;
         }
         }
+
+        // INSTANCING PARAMETERS
+        glBindBuffer(GL_ARRAY_BUFFER, primitive.instanceVBO);
+        glEnableVertexAttribArray(5);
+        glVertexAttribPointer(5, 4, GL_FLOAT, GL_FALSE, sizeof(glm::mat4), reinterpret_cast<void*>(0));
+        glVertexAttribDivisor(5, 1);
+        glEnableVertexAttribArray(6);
+        glVertexAttribPointer(6, 4, GL_FLOAT, GL_FALSE, sizeof(glm::mat4), reinterpret_cast<void*>(1 * sizeof(glm::vec4)));
+        glVertexAttribDivisor(6, 1);
+        glEnableVertexAttribArray(7);
+        glVertexAttribPointer(7, 4, GL_FLOAT, GL_FALSE, sizeof(glm::mat4), reinterpret_cast<void*>(2 * sizeof(glm::vec4)));
+        glVertexAttribDivisor(7, 1);
+        glEnableVertexAttribArray(8);
+        glVertexAttribPointer(8, 4, GL_FLOAT, GL_FALSE, sizeof(glm::mat4), reinterpret_cast<void*>(3 * sizeof(glm::vec4)));
+        glVertexAttribDivisor(8, 1);
     }
 
     // ================== Returning to Default State
@@ -328,7 +345,7 @@ void Realtime::paintGL() {
     m_renderer.renderPortals(renderData, m_portalShader, screenSize, camera.view_matrix, camera.projection_matrix, m_time);
 
     // BLOOM: the scene and its portals are in my texture now, so add the glow and put the result on the screen
-    if (m_bloomOn) drawBloom(screenFBO);
+    if (m_bloomOn) drawFrame(screenFBO);
 }
 
 void Realtime::resizeGL(int w, int h) {
@@ -348,7 +365,7 @@ void Realtime::resizeGL(int w, int h) {
     }
 
     // BLOOM: the bloom textures have to be the same size as the window
-    sizeBloomBuffers();
+    sizeFrameBuffers();
 
     this->doneCurrent();
 }
@@ -410,7 +427,7 @@ void Realtime::sceneChanged() {
 
 // ------------------- buildBloomBuffers (makes the shaders, the full screen rectangle and the framebuffers, once)
 
-void Realtime::buildBloomBuffers() {
+void Realtime::buildFrameBuffers() {
     // all 3 use the same tiny vertex shader, only the fragment shader is different
     m_bright_shader = ShaderLoader::createShaderProgram(
         ":/resources/shaders/bloom.vert",
@@ -455,12 +472,15 @@ void Realtime::buildBloomBuffers() {
     // reserve GL ids: 1 framebuffer for the scene, 2 for the blur
     glGenFramebuffers(1, &m_scene_fbo);
     glGenTextures(1, &m_scene_texture);
-    glGenRenderbuffers(1, &m_scene_depth);
+    // glGenRenderbuffers(1, &m_scene_depth);
     glGenFramebuffers(2, m_blur_fbo);
     glGenTextures(2, m_blur_texture);
 
+    // DEPTH TEXTURE
+    glGenTextures(1, &m_depthTexture);
+
     // give the textures their size
-    sizeBloomBuffers();
+    sizeFrameBuffers();
 
     // remember which framebuffer was in use so i can put it back at the end
     GLint before = 0;
@@ -469,7 +489,8 @@ void Realtime::buildBloomBuffers() {
     // scene framebuffer = a color texture to draw into + depth
     glBindFramebuffer(GL_FRAMEBUFFER, m_scene_fbo);
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_scene_texture, 0);
-    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, m_scene_depth);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, m_depthTexture, 0); // BIND DEPTH TEXTURE
+    // glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, m_scene_depth);
     if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
         std::cerr << "bloom: the scene framebuffer is not complete" << std::endl;
     }
@@ -488,7 +509,7 @@ void Realtime::buildBloomBuffers() {
 
 // ------------------- sizeBloomBuffers (gives the bloom textures the size of the window, again every time it changes)
 
-void Realtime::sizeBloomBuffers() {
+void Realtime::sizeFrameBuffers() {
     // the window size in real pixels (a mac retina screen has 2 pixels per point)
     int w = std::max(1, (int)(size().width() * m_devicePixelRatio));
     int h = std::max(1, (int)(size().height() * m_devicePixelRatio));
@@ -503,9 +524,18 @@ void Realtime::sizeBloomBuffers() {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 
     // depth for the scene, same size
-    glBindRenderbuffer(GL_RENDERBUFFER, m_scene_depth);
-    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, w, h);
-    glBindRenderbuffer(GL_RENDERBUFFER, 0);
+    // glBindRenderbuffer(GL_RENDERBUFFER, m_scene_depth);
+    // glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, w, h);
+    // glBindRenderbuffer(GL_RENDERBUFFER, 0);
+
+    // DEPTH TESTING
+    // glActiveTexture(GL_TEXTURE2);
+    glBindTexture(GL_TEXTURE_2D, m_depthTexture);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT24, w, h, 0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 
     // blur textures: smaller than the window
     // the same blur then reaches further on screen, and there are fewer pixels to blur
@@ -522,11 +552,12 @@ void Realtime::sizeBloomBuffers() {
     }
 
     glBindTexture(GL_TEXTURE_2D, 0);
+    // glBindTexture(GL_TEXTURE_2D, 2); // DEPTH
 }
 
 // ------------------- drawBloom (bright parts -> blur -> add on top of the scene -> screen)
 
-void Realtime::drawBloom(GLuint screenFBO) {
+void Realtime::drawFrame(GLuint screenFBO) {
     // remember the size i was drawing at, the blur steps draw smaller
     GLint viewport[4];
     glGetIntegerv(GL_VIEWPORT, viewport);
@@ -571,17 +602,34 @@ void Realtime::drawBloom(GLuint screenFBO) {
     glUniform1f(glGetUniformLocation(m_combine_shader, "strength"), m_bloomStrength);
     glUniform1i(glGetUniformLocation(m_combine_shader, "show"), m_bloomShow);
 
+    // DEPTH UNIFORMS
+    glUniform1f(glGetUniformLocation(m_combine_shader, "near"), settings.nearPlane);
+    glUniform1f(glGetUniformLocation(m_combine_shader, "far"), settings.farPlane);
+    glUniform1f(glGetUniformLocation(m_combine_shader, "fog_density"), settings.m_fogColor[3]);
+    glUniform3fv(glGetUniformLocation(m_combine_shader, "fog_color"), 1, &settings.m_fogColor[0]);
+
     // texture slot 0 = the scene, texture slot 1 = whichever blur texture was drawn into last
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, m_scene_texture);
     glActiveTexture(GL_TEXTURE1);
     glBindTexture(GL_TEXTURE_2D, m_blur_texture[from]);
+
+    // TEXTURE SLOT 2 = DEPTH TEXTURE
+    glActiveTexture(GL_TEXTURE2);
+    glBindTexture(GL_TEXTURE_2D, m_depthTexture);
+    glUniform1i(glGetUniformLocation(m_combine_shader, "depthTexture"), 2);
+
+    // DRAW
     glDrawArrays(GL_TRIANGLES, 0, 6);
 
     // put everything back how the rest of my code expects it
-    glBindTexture(GL_TEXTURE_2D, 0);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, 0);
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D, 0);
+    glActiveTexture(GL_TEXTURE2);
+    glBindTexture(GL_TEXTURE_2D, 0);
+
     glBindVertexArray(0);
     glUseProgram(0);
     glEnable(GL_DEPTH_TEST);
@@ -938,6 +986,9 @@ void Realtime::saveViewportImage(std::string filePath) {
     // Render to the FBO
     glBindFramebuffer(GL_FRAMEBUFFER, fbo);
     glViewport(0, 0, fixedWidth, fixedHeight);
+
+    // FOG BG
+    glClearColor(settings.m_fogColor.r, settings.m_fogColor.g, settings.m_fogColor.b, 1.f); // SETS BACKGROUND FOG COLOR
 
     // Clear and render your scene here
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);

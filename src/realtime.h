@@ -137,9 +137,11 @@ private:
     float m_bloomStrength = 1.0f;                       // how much of the glow gets added back
     int m_bloomShow = 0;
     // 0 = final picture, 1 = bright parts only, 2 = blurred glow only
-    void buildBloomBuffers();
-    void sizeBloomBuffers();
-    void drawBloom(GLuint screenFBO);
+    void buildFrameBuffers();
+    void sizeFrameBuffers();
+    void drawFrame(GLuint screenFBO);
 
+    // DEPTH TESTING
+    GLuint m_depthTexture;
 
 };
