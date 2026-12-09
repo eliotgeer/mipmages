@@ -998,7 +998,7 @@ void Realtime::timerEvent(QTimerEvent *event) {
 
     update(); // asks for a PaintGL() call to occur
 
-    std::cout << "FPS: " << 1.f / deltaTime << std::endl;
+    // std::cout << "FPS: " << 1.f / deltaTime << std::endl;
 }
 // DO NOT EDIT
 void Realtime::saveViewportImage(std::string filePath) {

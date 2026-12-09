@@ -22,7 +22,8 @@ MipmageScene::MipmageScene(Realtime *realtime) {
     settings.portalDepth = 2;
     realtime->settingsChanged();
 
-    settings.m_fogColor = glm::vec4(0.05, 0.0, 0.1, 0.05);
+    // settings.m_fogColor = glm::vec4(0.05, 0.0, 0.1, 0.05);
+    settings.m_fogColor = glm::vec4(1.0, 1.0, 1.0, 0.05);
     settings.m_bgColor = glm::vec3(0.5, 0.5, 1.0);
 
     // TODO: CREATE WIZARD
