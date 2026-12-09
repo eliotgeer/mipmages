@@ -887,9 +887,9 @@ void Realtime::timerEvent(QTimerEvent *event) {
         if (m_keyMap[Qt::Key_Down])  direction -= fowardDir;
         if (m_keyMap[Qt::Key_S])     direction -= fowardDir;
         if (m_keyMap[Qt::Key_Right]) direction += rightDir;
-        if (m_keyMap[Qt::Key_A])     direction += rightDir;
+        if (m_keyMap[Qt::Key_D])     direction += rightDir;
         if (m_keyMap[Qt::Key_Left])  direction -= rightDir;
-        if (m_keyMap[Qt::Key_D])     direction -= rightDir;
+        if (m_keyMap[Qt::Key_A])     direction -= rightDir;
 
         // CASTING: P starts the cast (the second animation in the file), it plays once
         if (m_keyMap[Qt::Key_P] && !m_casting) {
@@ -900,7 +900,19 @@ void Realtime::timerEvent(QTimerEvent *event) {
             // which way the wizard faces, flat on the ground (angle 0 = +z, same as poseCharacter)
             glm::vec3 facing(std::sin(m_characterAngle), 0.0f, std::cos(m_characterAngle));
 
-            const float castDistance = 2.0f;  // how far in front of the wizard the portal appears
+            // TODO: RAYCAST IN CLEARING CIRCLE
+            // glm::vec2 originToCenter =  this.center.minus(r.src);
+            // double L = originToCenter.dot(r.dir);
+            // Vec2d projectionPoint = r.src.plus(r.dir.smult(L));
+            glm::vec2 rDir = glm::vec2(facing.x, facing.z);
+            glm::vec2 rPos = glm::vec2(m_characterPos.x, m_characterPos.z);
+            glm::vec2 originToCenter = - rPos;
+            float L = glm::dot(originToCenter, rDir);
+            glm::vec2 projPoint = rPos + rDir * L;
+            float x = std::sqrt(projPoint.x * projPoint.x + projPoint.y * projPoint.y);
+            float castDistance = std::sqrt(SCENE_RADIUS * SCENE_RADIUS - x * x) + L;
+
+            // const float castDistance = 2.0f;  // how far in front of the wizard the portal appears
             const float portalWidth  = 1.5f;
             const float portalHeight = 2.5f;
 
@@ -908,7 +920,8 @@ void Realtime::timerEvent(QTimerEvent *event) {
             // (the quad is centered on its origin)
             glm::vec3 translate = m_characterPos + facing * castDistance + glm::vec3(0.0f, portalHeight / 2.0f, 0.0f);
             // the quad faces +z; turning it by the wizard's angle + 180 degrees makes its front face back toward him
-            float angle = m_characterAngle + glm::pi<float>();
+            // float angle = m_characterAngle + glm::pi<float>();
+            float angle = atan2(translate.x, translate.z) + glm::pi<float>();
             glm::vec3 rotate(0.0f, 1.0f, 0.0f);
             // z scale must stay nonzero: makePortal normalizes the local z axis to get the portal normal
             glm::vec3 scale(portalWidth, portalHeight, 1.0f);
