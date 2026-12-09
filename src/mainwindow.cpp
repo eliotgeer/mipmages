@@ -21,7 +21,7 @@ void MainWindow::initialize() {
     hLayout->addWidget(aspectRatioWidget, 1);
     this->setLayout(hLayout);
 
-    return; // UNCOMMENT FOR FULLSCREEN
+    // return; // UNCOMMENT FOR FULLSCREEN
 
     // Create labels in sidebox
     QFont font;
