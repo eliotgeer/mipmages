@@ -19,6 +19,7 @@ struct Settings {
     bool extraCredit4 = false;
 
     glm::vec4 m_fogColor = glm::vec4(0.f);
+    glm::vec3 m_bgColor = glm::vec3(0.f);
 };
 
 

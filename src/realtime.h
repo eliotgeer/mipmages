@@ -9,6 +9,8 @@
 #include <GL/glew.h>
 #include <glm/glm.hpp>
 
+#include <QWheelEvent>
+
 #include <unordered_map>
 #include <QElapsedTimer>
 #include <QOpenGLWidget>
@@ -48,6 +50,8 @@ public:
     // seconds since start (used for scrolling textures)
     float m_time = 0.0f;
 
+    float SCENE_RADIUS = 0.f;
+
 public slots:
     void tick(QTimerEvent* event);                      // Called once per tick of m_timer
 
@@ -63,6 +67,8 @@ private:
     void mouseReleaseEvent(QMouseEvent *event) override;
     void mouseMoveEvent(QMouseEvent *event) override;
     void timerEvent(QTimerEvent *event) override;
+
+    void wheelEvent(QWheelEvent *event) override;
 
     void initMesh(ScenePrimitive &primitive, const std::vector<GLfloat> &data); // called when new scene is loaded in
     void updateMesh(ScenePrimitive &primitive, const std::vector<GLfloat> &data); // called whenever vbo data needs to update, but number of vbos does not change
@@ -80,6 +86,7 @@ private:
 
     float m_deltaX = 0;
     float m_deltaY = 0;
+    float m_zoom = 10.0;
 
     // Device Correction Variables
     double m_devicePixelRatio;
@@ -143,5 +150,4 @@ private:
 
     // DEPTH TESTING
     GLuint m_depthTexture;
-
 };

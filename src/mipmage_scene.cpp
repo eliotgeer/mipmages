@@ -9,6 +9,8 @@ MipmageScene::MipmageScene(Realtime *realtime) {
     m_sceneFilePath = "scenefiles/mipmages/final_scene/mipmage_scene_reduced.json";
     m_wizardFilePath = "scenefiles/mipmages/animation/wizard.skin";
 
+    realtime->SCENE_RADIUS = 3.f;
+
     // LOAD SCENE
     settings.sceneFilePath = m_sceneFilePath;
     realtime->sceneChanged();
@@ -20,7 +22,8 @@ MipmageScene::MipmageScene(Realtime *realtime) {
     settings.portalDepth = 2;
     realtime->settingsChanged();
 
-    settings.m_fogColor = glm::vec4(1.0, 1.0, 1.0, 0.075);
+    settings.m_fogColor = glm::vec4(0.05, 0.0, 0.1, 0.05);
+    settings.m_bgColor = glm::vec3(0.5, 0.5, 1.0);
 
     // TODO: CREATE WIZARD
     settings.sceneFilePath = m_wizardFilePath;

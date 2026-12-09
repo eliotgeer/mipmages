@@ -273,6 +273,10 @@ void Realtime::updateMesh(ScenePrimitive &primitive, const std::vector<GLfloat> 
 }
 
 void Realtime::paintGL() {
+
+    // FOG BG
+    glClearColor(settings.m_bgColor.r, settings.m_bgColor.g, settings.m_bgColor.b, 1.f); // SETS BACKGROUND COLOR
+
     // Students: anything requiring OpenGL calls every frame should be done here
     glm::vec2 screenSize(size().width() * m_devicePixelRatio, size().height() * m_devicePixelRatio);
 
@@ -813,6 +817,10 @@ void Realtime::mouseReleaseEvent(QMouseEvent *event) {
     }
 }
 
+void Realtime::wheelEvent(QWheelEvent *event) {
+    m_zoom -= event->angleDelta().y() / 100.f;
+}
+
 void Realtime::mouseMoveEvent(QMouseEvent *event) {
     if (m_mouseDown) {
         int posX = event->position().x();
@@ -839,15 +847,36 @@ void Realtime::timerEvent(QTimerEvent *event) {
     m_time += deltaTime;
     m_elapsedTimer.restart();
 
-    // Use deltaTime and m_keyMap here to move around
-    KeyHandler::updateCameraPos(this->camera, m_keyMap, deltaTime);
+    // // Use deltaTime and m_keyMap here to move around
+    // KeyHandler::updateCameraPos(this->camera, m_keyMap, deltaTime);
 
-    // Use deltaX and deltaY here to rotate
-    if (std::abs(m_deltaX) > 0 || std::abs(m_deltaY) > 0){
-        KeyHandler::updateCameraRot(this->camera, m_deltaX, m_deltaY);
-        m_deltaX = 0;
-        m_deltaY = 0;
-    }
+    // // Use deltaX and deltaY here to rotate
+    // if (std::abs(m_deltaX) > 0 || std::abs(m_deltaY) > 0){
+    //     KeyHandler::updateCameraRot(this->camera, m_deltaX, m_deltaY);
+    //     m_deltaX = 0;
+    //     m_deltaY = 0;
+    // }
+
+    // CAMERA ORBITING
+    glm::vec3 camOrigin = m_characterPos + glm::vec3(0.f, 1.f, 0.f);
+    glm::vec3 upVec = glm::vec3(0,1,0);
+
+    m_zoom = glm::clamp(m_zoom, 2.f, 80.f);
+    camera.view_matrix = glm::mat4(1);
+    glm::mat4 rot = glm::rotate(glm::radians(-1 * m_deltaX),upVec);
+    glm::vec3 eye = glm::vec3(m_zoom,0,0);
+    eye = glm::vec3(rot * glm::vec4(eye,1));
+    glm::vec3 eyeX = eye;
+
+    m_deltaY = glm::clamp(m_deltaY, 10.f, 80.f);
+    rot = glm::rotate(glm::radians(-1 * m_deltaY),glm::cross(upVec,eye));
+    eye = glm::vec3(rot * glm::vec4(eye,1));
+
+    camera.view_matrix = glm::lookAt(eye,camOrigin,upVec);
+
+    // camera.projection_matrix = glm::perspective(glm::radians(45.0),1.0 * width() / height(), settings.nearPlane, settings.farPlane);
+    camera.constructProjectionMatrix(settings.nearPlane, settings.farPlane, glm::radians(45.0), 1.0 * width() / height());
+
 
     // BLOOM: G turns it on and off
     if (keyTapped(Qt::Key_G)) m_bloomOn = !m_bloomOn;
@@ -856,11 +885,14 @@ void Realtime::timerEvent(QTimerEvent *event) {
     if (!m_animations.empty()) {
         // add up every direction that has its arrow key held down
         // up arrow = away from the starting camera (-z), right arrow = +x
+        glm::vec3 fowardDir = glm::normalize(- eyeX);
+        glm::vec3 rightDir = glm::cross(fowardDir, upVec);
+
         glm::vec3 direction(0.0f);
-        if (m_keyMap[Qt::Key_Up])    direction.z -= 1.0f;
-        if (m_keyMap[Qt::Key_Down])  direction.z += 1.0f;
-        if (m_keyMap[Qt::Key_Right]) direction.x += 1.0f;
-        if (m_keyMap[Qt::Key_Left])  direction.x -= 1.0f;
+        if (m_keyMap[Qt::Key_Up])    direction += fowardDir;
+        if (m_keyMap[Qt::Key_Down])  direction -= fowardDir;
+        if (m_keyMap[Qt::Key_Right]) direction += rightDir;
+        if (m_keyMap[Qt::Key_Left])  direction -= rightDir;
 
         // CASTING: P starts the cast (the second animation in the file), it plays once
         if (m_keyMap[Qt::Key_P] && !m_casting) {
@@ -929,6 +961,16 @@ void Realtime::timerEvent(QTimerEvent *event) {
 
             // move, and play the animation forward by the same amount of time
             m_characterPos += direction * m_stepSpeed * m_playSpeed * deltaTime;
+
+            // CLAMP CHARACTER POS TO CLEARING
+            float dx = 0.f - m_characterPos.x;
+            float dz = 0.f - m_characterPos.z;
+            float dist = sqrt(dx * dx + dz * dz);
+            if (dist > SCENE_RADIUS) {
+                m_characterPos.x = - dx * SCENE_RADIUS / dist;
+                m_characterPos.z = - dz * SCENE_RADIUS / dist;
+            }
+
             m_walkFrame += m_animations[0].framesPerSecond * m_playSpeed * deltaTime;
 
             // fade from idle into walking over 0.2 seconds
@@ -988,7 +1030,7 @@ void Realtime::saveViewportImage(std::string filePath) {
     glViewport(0, 0, fixedWidth, fixedHeight);
 
     // FOG BG
-    glClearColor(settings.m_fogColor.r, settings.m_fogColor.g, settings.m_fogColor.b, 1.f); // SETS BACKGROUND FOG COLOR
+    glClearColor(settings.m_bgColor.r, settings.m_bgColor.g, settings.m_bgColor.b, 1.f); // SETS BACKGROUND COLOR
 
     // Clear and render your scene here
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
